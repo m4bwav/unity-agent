@@ -143,7 +143,7 @@ every time-sensitive claim and the four-track search plan that keeps them curren
 `skills/unity-agent-headless/scripts/unity_headless.ps1` for the deterministic work, both of which
 emit one JSON object so a caller never parses prose. The design rule running through all of it is
 that a skill passes on evidence outside the transcript, never on its own claim that something was
-done. Rules for working in the repository are in [AGENTS.md](AGENTS.md).
+done. Rules for working in the repository are in [AGENTS.md](https://github.com/m4bwav/unity-agent/blob/master/AGENTS.md).
 
 Known limits worth checking: the Unity CLI is beta and its command surface moves monthly; the
 Pipeline package is experimental (`0.6.0-exp.1` when first tested, 0.7.0-exp.1 at the last

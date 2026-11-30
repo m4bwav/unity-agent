@@ -55,6 +55,7 @@ def main() -> None:
     shutil.copy2(ROOT / ".claude-plugin/icon.png", OUT / ".claude-plugin/icon.png")
     shutil.copy2(ROOT / "LICENSE", OUT / "LICENSE")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = readme.replace("(AGENTS.md)", "(https://github.com/m4bwav/unity-agent/blob/master/AGENTS.md)")
     (OUT / "README.md").write_text(NOTE + readme, encoding="utf-8")
     total = sum(1 for p in OUT.rglob("*") if p.is_file())
     if total > 512:
