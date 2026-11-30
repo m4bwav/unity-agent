@@ -47,7 +47,7 @@ Best sources (primary first): unity.com/blog, discussions.unity.com (dated threa
 
 ## Findings log
 
-### R-20261119-1 · 2026-11-19 · Subject: URP Pixel Perfect Camera settings and the Murder engine's pixel camera
+### R-20261119-1 Â· 2026-11-19 Â· Subject: URP Pixel Perfect Camera settings and the Murder engine's pixel camera
 - Summary: Unity's 6000.4 manual lists Asset Pixels Per Unit, Reference Resolution, Crop Frame (None, Pillarbox, Letterbox, Windowbox, Stretch Fill), Grid Snapping (Upscale Render Texture or Pixel Snapping) and Filter Mode for Stretch Fill (Retro AA default, Point). No sub-pixel camera offset is documented; Upscale Render Texture snaps movement to art pixels. So Stretch Fill already has a smoothing filter (Retro AA), which corrects the harvest note that called it point-only. Adopted as a recipe, unverified by a run here: sub-pixel offset with a bleed margin (Murder engine, MIT) and sharp-bilinear sampling (Cole Cecil, 2017).
 - Track: subject
 - Sources: https://docs.unity3d.com/6000.4/Documentation/Manual/urp/2d-pixelperfect-ref.html ; https://docs.unity.com/en-us/engine/6000.0/manual/unity2d/2d-urp/2d-pixelperfect/configure ; github.com/isadorasophia/murder ; colececil.io/blog/2017/scaling-pixel-art-without-destroying-it
@@ -90,7 +90,7 @@ Newest first. One entry per material finding; a quiet refresh gets one entry say
 - Magnitude: 0.45
 - Applied: C-20261103-1
 
-### R-20261101-2 · 2026-11-01 · Subject: ML-Agents config and component names for the training checklist
+### R-20261101-2 Â· 2026-11-01 Â· Subject: ML-Agents config and component names for the training checklist
 - Summary: Docs (release 23): `Stacked Vectors` on Behavior Parameters; rewards per decision in [-1,1]; `Agent.OnEpisodeBegin()`; `Demonstration Recorder` component; `trainer_type` of `ppo` (default), `sac` or `poca`; `reward_signals` keys `curiosity`, `gail` (with `demo_path`) and `rnd`; `behavioral_cloning` section with `demo_path`; `self_play` with `save_steps`, `swap_steps`, `window`, `play_against_latest_model_ratio`, ELO from a +1/0/-1 final reward; `--num-envs=<n>`; `engine_settings` `time_scale` and `no_graphics`.
 - Track: subject
 - Sources: https://github.com/Unity-Technologies/ml-agents/blob/release_23/docs/Training-Configuration-File.md, .../Learning-Environment-Design-Agents.md, .../Training-ML-Agents.md
