@@ -1,0 +1,97 @@
+{
+  "evergreen": "1.0",
+  "name": "unity-agent-mcp",
+  "kind": "skill",
+  "main": "SKILL.md",
+  "files": {
+    "research": "RESEARCH.md",
+    "changelog": "CHANGELOG.md",
+    "learnings": "LEARNINGS.md",
+    "tests": "TESTS.md"
+  },
+  "protocol": "plugin",
+  "source": null,
+  "topic": "MCP servers that bridge AI agents to the Unity Editor: Unity's official unity mcp mode, CoplayDev, IvanMurzak, CoderGamester, docs servers; client configuration and domain-reload pitfalls",
+  "tier": "fast",
+  "interval_days": 3,
+  "last_checked": "2026-10-30",
+  "next_due": null,
+  "verify_at_use": true,
+  "volatile_claims": [],
+  "contradiction": null,
+  "events": [],
+  "streak": {
+    "quiet": 0,
+    "pinned_min": 0,
+    "pinned_max": 0,
+    "vau_quiet": 0
+  },
+  "history": [
+    {
+      "date": "2026-09-06",
+      "m": null,
+      "interval_after": 14,
+      "note": "created"
+    },
+    {
+      "date": "2026-09-22",
+      "m": 0.45,
+      "interval_after": 7.0,
+      "note": "Pipeline 0.7 and CLI beta.11 in the official row; claude-code configure and local scope; CoplayDev tool groups; docs row; Inspector CLI evidence"
+    },
+    {
+      "date": "2026-10-03",
+      "m": 0.3,
+      "interval_after": 4.67,
+      "note": "Pipeline 0.8 in official row, beta.12 duplicate-entry check, CoplayDev 6000.6 break (fix unreleased), reload-scene dialog; cost: searches 3 · fetches 2 · tool calls 12"
+    },
+    {
+      "date": "2026-10-11",
+      "m": 0.5,
+      "interval_after": 3.11,
+      "note": "refresh 2026-10-11: Pipeline 0.9 renames, CLI beta.13 dialog status, CoplayDev v10.3.0 fix; cost: searches 6 · fetches 15 · tool calls 26"
+    },
+    {
+      "date": "2026-10-14",
+      "m": 0.1,
+      "interval_after": 3.11,
+      "note": "refresh 2026-10-14: quiet; Pipeline still 0.8, CLI beta.13, CoplayDev v10.3.0, IvanMurzak 0.93.4 docs-only; forum lines added to search plan; cost: searches 5 · fetches 5 · tool calls 26"
+    },
+    {
+      "date": "2026-10-17",
+      "m": 0.35,
+      "interval_after": 3,
+      "note": "refresh 2026-10-17: IvanMurzak 1.0 RQL replaces data tools (1.1.0 add-ons split), Pipeline-on-Unity-7 fix via Unity 7 alpha, Unity unity-pipeline skill; Pipeline 0.8, CLI beta.13, CoplayDev v10.3.0 unchanged; cost: searches 7 · fetches 26 · tool calls 36"
+    },
+    {
+      "date": "2026-10-23",
+      "m": 0.6,
+      "interval_after": 3,
+      "note": "refresh 2026-10-23: Pipeline 0.9.0/0.9.1 shipped (grouped commands, no aliases), CLI beta.14 --tools filters and Editor pinning, 0.9 rollout pitfalls, IvanMurzak 1.5.0; cost: searches 4 · fetches 34 · tool calls 58"
+    },
+    {
+      "date": "2026-10-30",
+      "m": 0.4,
+      "interval_after": null,
+      "note": "CLI beta.15: unique MCP tool names, job tools, unity list removed; cost: searches 4 · fetches 3 · tool calls 12"
+    }
+  ],
+  "counts": {
+    "learnings": 1,
+    "changes": 2,
+    "research": 11,
+    "tests": 4
+  },
+  "consolidate_every": 25,
+  "tests": {
+    "last_run": "2026-10-23T23:29",
+    "harness": "evergreen-tester subagents (1 run per case)",
+    "env": "Windows 11 dev machine, no Editor",
+    "cases": 2,
+    "passed": 2,
+    "failed": 0,
+    "failing": [],
+    "last_failure": null,
+    "research_after_days": null
+  }
+}
