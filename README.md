@@ -43,8 +43,10 @@ rather than carrying its own copy of the protocol. The skills work without that 
 
 ## Install
 
-The skills install nothing on their own: the Unity CLI, the Pipeline package, Unity's own skills,
-any MCP registration and a .NET SDK are all left to you to approve.
+New to this? Start with [Getting started](https://github.com/m4bwav/unity-agent/wiki/Getting-Started): it walks through installing the Unity CLI, an editor and the plugin, step by step.
+
+The skills install nothing on their own: the [Unity CLI](https://github.com/m4bwav/unity-agent/wiki/Install-Unity-CLI), a [Unity Editor](https://github.com/m4bwav/unity-agent/wiki/Install-Unity), the Pipeline package, Unity's own skills,
+any MCP registration and a [.NET SDK](https://github.com/m4bwav/unity-agent/wiki/Install-DotNet) are all left to you to approve. The two scripts need [PowerShell](https://github.com/m4bwav/unity-agent/wiki/Install-PowerShell) (built into Windows).
 
 In Claude Code:
 
