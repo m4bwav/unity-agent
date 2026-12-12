@@ -21,6 +21,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: skills, companions, manifests, links and text guards
         run: python tests/check_skills.py
+      - name: perf_ab.py with stub builds
+        run: python tests/test_perf_ab.py
   powershell:
     runs-on: windows-latest
     steps:
