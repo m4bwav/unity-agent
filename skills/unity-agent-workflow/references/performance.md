@@ -1,4 +1,5 @@
 # Performance: measure, classify, then fix one thing
+<!-- harvestwright: rd-coastal-sandbox https://www.reddit.com/comments/1yg4zit/ tier - 2026-12-12 -->
 
 Read this when a Unity task is about frame rate, hitches, memory or "make it faster". Origin: Unity's two free
 Unity 6 e-books, *Ultimate guide to profiling Unity games* and *Optimize your game performance for consoles and
@@ -19,7 +20,15 @@ capture route was run once on Unity 6000.3 (R-20261113-2). Model import settings
 4. Fix the largest item in that class, one change at a time. The traps list gives suspects; a grep hit in code
    that runs once is not a finding.
 5. Capture the same run again and compare the median frame (typical cost) and the longest frame (the hitch).
-   A frame-rate average hides hitches; compare in ms.
+   A frame-rate average hides hitches; compare in ms. When the gap is a few ms on a laptop or desktop GPU, one
+   run each is noise: run [scripts/perf_ab.py](../scripts/perf_ab.py)
+   (`python perf_ab.py --a "<build A audit run>" --b "<build B audit run>" --runs 6 [--frames <log>] --cool-below 60`).
+   It alternates A, B, A, B, waits before each run until `nvidia-smi` (or `--temp-cmd`) reads below the gate (one
+   report: a GPU at about 75 C throttled and doubled frame times), fits the gap together with a steady drift
+   across the session, measures the noise floor as the A-vs-A and B-vs-B spread left after that drift, and says
+   `B faster` only when the gap is larger than the noise. Running all of A and then all of B lets heat soak pass
+   as a difference: in its tests a 0.5 ms-per-run drift made two identical builds read 3.2 ms apart in that
+   order and 0.2 ms apart alternated. `no difference` with a gap estimate near your target means more runs, not a win.
 6. Deep profiling only as a second pass to find where, never how much: it inflates call-heavy code. Allocation
    call stacks (Profiler toolbar, Call Stacks) are cheaper and come first.
 7. Memory last: GC Allocated In Frame should read 0 on gameplay frames; diff two Memory Profiler snapshots

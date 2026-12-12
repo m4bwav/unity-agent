@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261212-1 · 2026-12-12 · perf_ab.py: alternating A/B timing with a cool-down gate and noise floor
+- because: R-20261212-1 (technique harvest rd-coastal-sandbox)
+- files: scripts/perf_ab.py (new), references/performance.md (Procedure step 5), tests/test_perf_ab.py (repo root)
+
+Two builds are compared by alternating runs after a GPU temperature gate; a win needs a gap larger than the drift-corrected A-vs-A spread.
+
 ### C-20261121-1 · 2026-11-21 · Capture rounds and view stamps
 - because: technique harvest, a public r/ClaudeGameDev write-up of a Unity 6 planet renderer driven by Claude Code (render-judged changes, a location line on every screenshot, agent-written motion tools, floating origin with TAA)
 - files: SKILL.md Step 2 (after the state-dump recipe); references/capture-round.md (new)

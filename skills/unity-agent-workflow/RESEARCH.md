@@ -47,6 +47,12 @@ Best sources (primary first): unity.com/blog, discussions.unity.com (dated threa
 
 ## Findings log
 
+### R-20261212-1 · 2026-12-12 · Subject: interleaved A/B timing with a GPU cool-down gate
+- Summary: a solo developer who built a Unity coastal sandbox with an agent (3,300 commits) times two builds alternately (A, B, A, B) because laptop noise was about 2 ms, and waits for the GPU to cool after it throttled at about 75 C and doubled frame times. Adopted as scripts/perf_ab.py, with a drift term fitted with the gap (written fresh; the post has no code). Stub tests: drift 0.5 ms/run, identical builds, sequential 3.221 ms "B slower", alternating 0.224 ms "no difference".
+- Track: practice
+- Sources: https://www.reddit.com/comments/1yg4zit/
+- Magnitude: 0.2 (one new script and procedure line; no existing claim changed)
+
 ### R-20261119-1 · 2026-11-19 · Subject: URP Pixel Perfect Camera settings and the Murder engine's pixel camera
 - Summary: Unity's 6000.4 manual lists Asset Pixels Per Unit, Reference Resolution, Crop Frame (None, Pillarbox, Letterbox, Windowbox, Stretch Fill), Grid Snapping (Upscale Render Texture or Pixel Snapping) and Filter Mode for Stretch Fill (Retro AA default, Point). No sub-pixel camera offset is documented; Upscale Render Texture snaps movement to art pixels. So Stretch Fill already has a smoothing filter (Retro AA), which corrects the harvest note that called it point-only. Adopted as a recipe, unverified by a run here: sub-pixel offset with a bleed margin (Murder engine, MIT) and sharp-bilinear sampling (Cole Cecil, 2017).
 - Track: subject
