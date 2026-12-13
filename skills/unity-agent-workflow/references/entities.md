@@ -9,7 +9,7 @@ Source: Daniel Buckley and Pablo Farias, Unity 6 ECS Fundamentals (Entities 1.x 
 - `EntityManager.GetComponentData` returns a copy; a change needs `SetComponentData` (or a `RefRW` in an `IJobEntity` / `SystemAPI.Query`) (ch. 3).
 - `math.normalize` of a zero vector gives NaN and the entity disappears from view; use `math.normalizesafe` for directions that can be zero (ch. 5).
 - `SystemAPI.GetSingleton<T>` throws when zero or several entities match. Guard the system with `state.RequireForUpdate<T>()` in `OnCreate`, or use `TryGetSingleton` where the entity can be missing (for example with domain reload off) (ch. 4, 6).
-- `Unity.Mathematics.Random` throws on seed 0, and `UnityEngine.Random` cannot be called from Burst code; seed from a nonzero value outside Burst (unverified in the book; checked against the Mathematics docs).
+- `Unity.Mathematics.Random` needs a nonzero seed: seed 0 asserts with safety checks on and gives broken output in a build. `UnityEngine.Random` cannot be called from Burst code; seed from a nonzero value outside Burst (not from the book; checked against the Mathematics docs).
 - A one-shot system (spawner) disables itself with `state.Enabled = false`; count the spawned entities instead of trusting the order of calls (the book reports a doubled spawn here; its explanation is doubtful) (ch. 5).
 
 ## Packages
