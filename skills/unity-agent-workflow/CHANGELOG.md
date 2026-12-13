@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261212-2 · 2026-12-12 · references/entities.md: quiet Entities bugs and a live check (1.2.25)
+- because: book harvest (Daniel Buckley and Pablo Farias, Unity 6 ECS Fundamentals, ch. 2-6)
+- files: references/entities.md (new), SKILL.md (DOTS rule links it)
+
+The DOTS rule steered agents away from Entities but said nothing for projects already on it. The new page lists six bugs that compile and fail quietly (discarded transform results, component copies, NaN from normalize, singleton throws, Random seed 0, one-shot spawners), the rendering package, and a three-point live check after a Baker or system change.
+
 ### C-20261212-1 · 2026-12-12 · perf_ab.py: alternating A/B timing with a cool-down gate and noise floor
 - because: R-20261212-1 (technique harvest rd-coastal-sandbox)
 - files: scripts/perf_ab.py (new), references/performance.md (Procedure step 5), tests/test_perf_ab.py (repo root)
