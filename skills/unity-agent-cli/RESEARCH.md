@@ -60,6 +60,13 @@ Best sources (primary first): unity.com/blog, docs.unity3d.com package manuals (
 
 Newest first. One entry per material finding; a quiet refresh gets one entry saying so. `Track` is subject, tooling, practice, or testing.
 
+### R-20261214-1 · 2026-12-14 · Practice: check for a running player before building into its folder
+- summary: a solo developer who built a Unity game with an agent driving builds from the command line reports that the agent checks for a running copy of the game before each build, after it once built into the folder he was playing from. Measured on Windows with a stand-in executable started from a scratch folder: while it ran, writing into it, deleting it and copying a new file over it all failed with access denied (PermissionError, winerror 5 on delete), and renaming it succeeded. So a build into a folder whose player is running can fail part-way on Windows. Adopted as one line under Tests and builds: look for the process by output path, build into the agent's own folder, ask the user to close a copy the agent did not start. Not run with `unity build` itself: Unity's own error text for the locked file is not recorded here.
+- track: practice
+- sources: https://www.reddit.com/r/aigamedev/comments/1yg4ovc/i_built_a_coastal_sandbox_game_with_claude_code/
+- magnitude: 0.1
+- applied: C-20261214-1
+
 ### R-20261025-1 · 2026-10-25 · Subject: pixel-art texture import (books and the Unity scripting reference)
 - summary: The pixel-art books read for the book-learnings build (Azzi, *Pixel Logic*, p. 21: resize by whole numbers only and never mix pixel ratios; Dawe and Humphries, *Make Your Own Pixel Art*, ch. 4) back the import example's point filter and no mipmaps, and add two items: compression off (block compression changes palette colours) and one pixels-per-unit value with integer camera scale. The key name comes from the Unity scripting reference: `TextureImporter.textureCompression`, type `TextureImporterCompression` with values `Uncompressed`, `Compressed`, `CompressedHQ`, `CompressedLQ` (docs.unity3d.com, read 2026-10-25). Not run live: send it with `--dry_run true` first and check `unknown` (L-010).
 - track: subject
