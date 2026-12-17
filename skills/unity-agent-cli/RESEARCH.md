@@ -213,3 +213,10 @@ Newest first. One entry per material finding; a quiet refresh gets one entry say
 - Sources: https://unity.com/blog/meet-the-unity-cli, https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.18/manual/integration/unity-mcp-get-started.html, https://unity.com/blog/unite-seoul-keynote-2026-recap, https://docs.unity.com/en-us/hub/use-hub-cli
 - Magnitude: n/a (initial)
 - Applied: C-20260906-1
+
+### R-20261217-1 · 2026-12-17 · UnityBench-Mini3D: LLM agents for 3D game development in Unity
+- Summary: 77 project-level Unity tasks by skill category; correctness depends on engine APIs, serialized scene state and runtime, not source alone. Supports unity-agent's run-the-player checks over code-only review; candidate eval source.
+- Track: subject
+- Sources: https://arxiv.org/abs/2610.35980
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-keepers.json)
