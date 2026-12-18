@@ -47,6 +47,13 @@ Best sources (primary first): unity.com/blog, discussions.unity.com (dated threa
 
 ## Findings log
 
+### R-20261218-1 · 2026-12-18 · Tooling: official skills retire the ui router for create-ui; Pipeline 1.0
+- Summary: Unity-Technologies/skills published about 20 skill updates since 2026-11-15 and on 2026-12-17 added `retired-skills.json`: `ui`, `ui-uitk`, `ui-ugui`, `ui-imgui` became `create-ui`; `2d-pixel-perfect`, `audio-setup-mixers`, `localization`, `physics-3d-collision`, `setup-multiplayer-services` and the tilemap skills were renamed too. New: `unity-cli` 1.3.0 says to prefer the CLI over the MCP server when a shell exists; `analyze-profiler-captures`, `build-live-game`, `migrate-birp-to-urp`. com.unity.pipeline is stable at 1.0.1. Forum: AI Assistant category quiet on agent workflow since 2026-11-15. Practice: nothing new. Testing: nothing new.
+- Track: tooling, subject
+- Sources: https://github.com/Unity-Technologies/skills/blob/main/retired-skills.json, https://github.com/Unity-Technologies/skills/commits/main, https://docs.unity3d.com/Packages/com.unity.pipeline@1.0/changelog/CHANGELOG.html
+- Magnitude: 0.4
+- Applied: C-20261218-1
+
 ### R-20261214-1 · 2026-12-14 · Practice: pixel-art icons in Unity UI keep the world's scale
 - Summary: a solo developer building a Unity pixel-art game with Claude Code reports that a player spotted the dragged item icon shrunk smoothly to a size that did not match the world's pixels; shrinking with Point filtering broke the drawings, so the icons were made bigger. Unity's manuals give the mechanics: a Screen Space - Overlay canvas renders "without reference to the scene or a camera" (so the Pixel Perfect Camera does not reach it), Scale With Screen Size scales UI at any factor, Reference Pixels Per Unit equal to a sprite's Pixels Per Unit makes one sprite pixel cover one UI unit, Set Native Size sizes an Image to the texture's pixels, sprite Filter Mode Point is "blocky", Bilinear "blurry", and URP's `PixelPerfectCamera.pixelRatio` is a read-only int. Measured on code-drawn sprites with nearest and bilinear sampling: at the world's scale every art pixel keeps its width; 2.5x gives 2- and 3-pixel columns; a 0.75x shrink with Point drops 4 of 16 rows and columns and 19 of 42 outline pixels (held-out 12x12 key: 3 rows and columns, 11 of 34); bilinear blends 51% to 98% of opaque pixels at every scale. Adopted as section 4 of references/pixel-camera.md; not run in a Unity project.
 - Track: practice
