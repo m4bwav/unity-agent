@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261218-1 · 2026-12-18 · Pipeline 1.0 stable and its reply format
+- because: R-20261218-1
+- files: SKILL.md (Step 2 Pipeline row; Step 5 pipeline bullet), RESEARCH.md
+- The live-Editor row names `package add --name`; the pipeline bullet says 1.0 is stable and lists the reply changes and `--format json`.
+
 ### C-20261103-1 · 2026-11-03 · Pipeline 0.9 grouped commands, Assistant 2.21-pre.2, 6.3 signature false reports
 - because: R-20261103-1
 - files: SKILL.md (Step 2 Pipeline row; Step 5 pipeline, Assistant and OpenUPM bullets), RESEARCH.md

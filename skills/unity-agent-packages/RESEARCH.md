@@ -48,6 +48,13 @@ Best sources (primary first): docs.unity3d.com Manual and ScriptReference, the o
 
 Newest first. One entry per material finding; a quiet refresh gets one entry saying so. `Track` is subject, tooling, practice, or testing.
 
+### R-20261218-1 · 2026-12-18 · Subject: Pipeline 1.0 stable, reply format changes, CLI 1.0.0 table output
+- Summary: com.unity.pipeline left pre-release: 1.0.0 (2026-11-11), 1.0.1 (2026-11-19). 1.0.0-pre.1 removed the old-name redirects from the catalog, dropped `success` from replies (a failure is an `error:` reply with a non-zero exit), made reply fields camelCase, moved batch timeout to exit 14 and removed `capture screenshot` and `script eval_file`. Unity's own dependency adapter uses `package add --name`. Unity CLI 1.0.0 prints a table or bare value by default, so parsers need `--format json`. Forum (discussions.unity.com AI Assistant category since 2026-11-15): no staff post found on packages. Tooling: Unity-Technologies/skills kept publishing (about 40 skills); `unity-package-management` unchanged as the official route, no competitor. Practice: nothing new. Testing: nothing new.
+- Track: subject, tooling
+- Sources: https://docs.unity3d.com/Packages/com.unity.pipeline@1.0/changelog/CHANGELOG.html, https://github.com/Unity-Technologies/skills/tree/main/skills/create-xr/scripts/dependency
+- Magnitude: 0.6
+- Applied: C-20261218-1
+
 ### R-20261103-1 · 2026-11-03 · Subject and testing: Pipeline 0.9.1 grouped commands, Assistant 2.21-pre.2, 6.3 false signature reports
 - Summary: com.unity.pipeline 0.9.0 groups commands as `unity command <group> <name>`, old names no longer work; 0.9.1-exp.1 on 2026-10-22. Discover the package command with `unity command --query package`. Assistant 2.21.0-pre.2 (2026-10-26) fixes a Relay CVE; still no UUM-132096 fix. Unity 6.3 before 6000.3.5f2 can falsely report signed packages invalid. Forum (discussions.unity.com announcements and product updates since 2026-10-11): no staff upgrade post; one user lead (0.7 to 0.9 errors, 2026-10-21). Tooling: unity-package-management 7,970 installs, no competitor. OpenUPM blog and practice quiet. Search plan: add https://discussions.unity.com/c/unity-editor/product-update/205 and the `@0.9` Pipeline changelog.
 - Track: subject, testing

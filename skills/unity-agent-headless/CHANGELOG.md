@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261218-1 · 2026-12-18 · Pipeline 1.0 test run defaults
+- because: R-20261218-1
+- files: SKILL.md (official CLI note before the batchmode form), RESEARCH.md
+- One sentence on 1.0's EditMode default and camelCase result fields.
+
 ### C-20261122-1 · 2026-11-22 · Windowed players on a hidden desktop
 - because: user request (technique harvest of a game-dev post whose tests ran on a hidden Windows desktop; quirkwright 0.3.0 measured a focus-forcing window never taking the foreground there).
 - files: SKILL.md (profiler flags paragraph). Points rendering player runs at `qw.py hidden-run`.

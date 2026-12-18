@@ -4,6 +4,11 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261218-1 · 2026-12-18 · Official skill list: create-ui replaces the ui router
+- because: R-20261218-1
+- files: SKILL.md (tooling bullets, Unity-Technologies/skills), RESEARCH.md
+- Names `create-ui` and the retired-skills map in place of the `ui` router skills; skill count brought to about 40.
+
 ### C-20261212-2 · 2026-12-12 · references/entities.md: quiet Entities bugs and a live check (1.2.25)
 - because: book harvest (Daniel Buckley and Pablo Farias, Unity 6 ECS Fundamentals, ch. 2-6)
 - files: references/entities.md (new), SKILL.md (DOTS rule links it)
