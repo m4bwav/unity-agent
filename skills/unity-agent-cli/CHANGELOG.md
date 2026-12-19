@@ -9,6 +9,10 @@ Entry shape: `### C-20261106-1 · 2026-11-06 · Pipeline 0.10.0-exp.1: kebab-cas
 
 ### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261218-1 · 2026-12-18 · Pipeline 1.0 stable replaces the 0.9 experimental wording
+- because: R-20261218-1
+- files: SKILL.md (output parsing rule; Pipeline 0.10/1.0 note)
+
 ### C-20261025-1 · 2026-10-25 · Pixel-art import: compression off, one PPU, integer scale
 - because: R-20261025-1 (book-learnings round 2 track 19)
 - files: SKILL.md (Step 3, Live Editor, the asset-import bullet), RESEARCH.md (R-20261025-1)
