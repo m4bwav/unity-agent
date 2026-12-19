@@ -9,6 +9,10 @@ Entry shape: `### C-20261106-1 · 2026-11-06 · Pipeline 0.10.0-exp.1: kebab-cas
 
 ### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261218-1 · 2026-12-18 · Pipeline 1.0 stable replaces the 0.9 experimental wording
+- because: R-20261218-1
+- files: SKILL.md (official row; Step 4 upgrade pitfall)
+
 ### C-20261030-1 · 2026-10-30 · CLI beta.15: unique tool names, job tools, `unity list` removed
 - because: R-20261030-1
 - files: SKILL.md (Step 1 ladder, MCP rung; Step 4 pitfalls, two Editors)

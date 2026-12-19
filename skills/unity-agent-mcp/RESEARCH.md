@@ -58,6 +58,13 @@ Best sources (primary first): the three GitHub repos (README, releases, issues),
 
 Newest first. One entry per material finding; a quiet refresh gets one entry saying so. `Track` is subject, tooling, practice, or testing.
 
+### R-20261218-1 · 2026-12-18 · Subject: com.unity.pipeline 1.0 stable
+- Summary: 0.10.0-exp.1 (2026-11-03), 1.0.0-pre.1 (2026-11-10), 1.0.0 (2026-11-11, "First stable release", no longer pre-release), 1.0.1 (2026-11-20, set_auto_tick fix), 1.1.0 (2026-12-10), 1.2.0 (2026-12-18, latest; no longer migrates 0.x settings, upgrade via 1.0/1.1). Unity 6000.0+. 1.0.0-pre.1: old flat names no longer redirect, `capture screenshot` and `script eval_file` removed, failures via exit code (batch timeout 14, cancelled `test status` 130), camelCase test replies, `test run` defaults to EditMode. 1.0.0: `script eval` returns its value bare, failure exit 6, no `success` field; 0.10 kebab-case parameters enforced, old spellings INVALID_COMMAND_ARGS. No MCP-specific change in the changelog. Neither source states a minimum CLI version; Unity CLI 1.0.0 prints tables unless `--format json` (sibling unity-agent-packages R-20261218-1).  Forum: no staff post found beyond the changelog. Tooling, practice, testing: nothing new in this pass.
+- Track: subject
+- Sources: https://docs.unity3d.com/Packages/com.unity.pipeline@1.0/changelog/CHANGELOG.html, https://packages.unity.com/com.unity.pipeline
+- Magnitude: 0.6
+- Applied: C-20261218-1
+
 ### R-20261030-1 · 2026-10-30 · Subject: Unity CLI 1.0.0-beta.15
 - track: subject. magnitude: 0.4. applied: C-20261030-1
 - Staff post 2026-10-29: unique MCP tool names (`settings_player_get`, `script_eval`), MCP job tools, `unity mcp --cli-tools`, `unity list` and `list` subcommands removed, JSON listings now `items/total/nextPage/partial`, `cli.version` pin in `ProjectSettings/UnityCliConfig.json`, `unity command` uses the Pipeline connection with HTTP fallback.
