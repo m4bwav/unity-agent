@@ -19,11 +19,11 @@ A run takes about 30 to 70 seconds with the Editor closed (measured on scenes of
 
 It looks at the project's lock file. Editor closed: batch mode with the project's own Unity version. Editor open with the Pipeline package: it runs inside that Editor and reopens the user's scenes afterwards. **Exit 3** means the open Editor cannot be used (no Pipeline package, Play Mode, unsaved changes, a prefab being edited). Then tell the user what it said and wait. Do not close their Editor, do not delete the lock file, and do not edit the YAML instead.
 
-It leaves no helper files behind. In batch mode it also puts back tracked settings files that were clean and that Unity rewrites on every launch. Read the `ALSO CHANGED` line if it appears.
+It leaves no helper files behind. In batch mode it also puts back the settings files that Unity rewrites on every launch, as they were before the run. Read the `ALSO CHANGED` line if it appears (it needs git).
 
 ## Build from a spec
 
-Keep the spec in the repo (for example `SceneSpecs/Camp.json`): it is the source, and the scene is its output. Building again changes only what differs, so an unchanged spec leaves the scene file untouched, IDs included. Objects the spec does not name are left alone and listed; take one out by naming it under `remove`.
+Keep the spec in the repo (for example `SceneSpecs/Camp.json`): it is the source, and the scene is its output. Building again changes only what differs, so an unchanged spec leaves the scene file untouched, IDs included. Objects the spec does not name are left alone and listed; take one out by naming it under `remove`. Do the same, in a build of its own, to turn a prefab's root or an empty object into another kind.
 
 ```json
 {
@@ -48,6 +48,7 @@ Keep the spec in the repo (for example `SceneSpecs/Camp.json`): it is the source
 ```
 
 - `kind`: cube, sphere, capsule, cylinder, plane, quad, empty, prefab, model (both with `asset`), light, camera.
+- Materials take `color`, `metallic`, `smoothness`, `emission`, `emissionStrength` and `shader` (default: the render pipeline's own lit shader).
 - `size` is metres along the object's own axes, whatever the mesh measures; `scale` is Unity's scale. `position` is relative to `parent` (a path such as `Houses/House 1`).
 - `on` rests the object on top of another one's box. `beside` puts it next to one: left is -x, right +x, front -z, back +z. For slopes and terrain, set `position` yourself.
 - `repeat` makes `Log 1` to `Log 4`, in a line (`step`) or a ring (`radius`, `startAngle`, `faceCenter`).
@@ -68,19 +69,20 @@ A tent that is one cube is a placeholder. Give things people should recognise se
   {"target": "Assets/Prefabs/Crate.prefab", "component": "MeshRenderer", "property": "m_Materials.Array.data[0]", "value": "Assets/Materials/CrateDark.mat"}]}
 ```
 
-`object` is the path inside the prefab (leave it out for the root). `target` can also be a scene or a `.mat` file (property `_BaseColor` in URP). A wrong property name is answered with the list of real ones.
+`object` is the path inside the prefab (leave it out for the root). `target` can also be a scene, a `.mat` file (property `_BaseColor` in URP) or another `.asset` file under `Assets/`. A wrong property name is answered with the list of real ones.
 
-Three things to check in the reply, and to tell the user:
+Check these in the reply, and tell the user:
 
-- **Instances that override the property.** They do not follow the prefab. Name them; changing them is the user's decision.
+- **Copies that do not follow.** They, or a variant or outer prefab between, set the property themselves. Name them; changing them is the user's decision.
 - **Who else uses a material.** Editing a shared material recolours everything that has it. To change one prefab only, make a new material as above.
 - **Sinking.** An object whose pivot is its centre grows into the floor as well as upwards. If the object is a child inside the prefab, raise the child there. If it is the prefab's root, every instance has to move, which is a scene change: do it when the request implies standing on the ground, and say so.
+- **Extra lines in a scene's diff.** Saving a scene also writes fields its scripts gained since the last save. They are harmless, but say where they come from.
 
 ## Pictures and inspection
 
-Take pictures before the change into one folder and after it into another, from the same views, then make the sheet and open it. The scene's own camera is always one of the views. Next to each picture the reply says which objects are visible in it, which are not, and which are partly outside; that comes from rendering with and without each object, not from guessing by position.
+Take pictures before the change into one folder and after it into another, from the same views, then make the sheet and open it. The scene's own camera is always one of the views. The automatic `overview` and `top` views, and views with `frame`, fit themselves to the objects, so they shift when sizes change: for a comparison give `--views` with a fixed `position` and `lookAt`. Next to each picture the reply says which objects are visible in it, which are not, and which are partly outside; that comes from rendering with and without each object, not from guessing by position.
 
-`inspect` reports as problems: missing scripts, references, prefabs and materials; shaders that draw pink; objects enclosed in another one; exact doubles; zero scale. Under "worth a look" come overlaps, objects no view can see, and a scene without camera or light. A fault inside a prefab is listed once, with the prefab's path and the number of instances. Judge the second list yourself: a hill sunk into the terrain is fine, a barrel in a wall is not.
+`inspect` reports as problems: missing scripts, references, prefabs and materials; shaders that draw pink; objects enclosed in another one; exact doubles; zero scale. Under "worth a look" come overlaps, objects no view can see, and a scene without camera or light. A fault inside a prefab is listed once, with the prefab's path and the number of instances. Read the second list line by line and judge it: a hill sunk into the terrain is fine, a barrel in a wall is a fault to report. Things inside a closed building count as hidden there. A prefab instance is one object, except a prefab that holds most of the scene, which is looked into.
 
 What it cannot tell you: whether the scene looks good, empty fields that should be filled, UI Toolkit panels and overlay canvases (use `capture game_view --source screen` in Play Mode, unity-agent-cli), or anything that only happens at runtime. Open the pictures yourself before you report. How it should look is the user's decision: show them the sheet.
 

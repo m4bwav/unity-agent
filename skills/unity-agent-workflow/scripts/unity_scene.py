@@ -251,16 +251,22 @@ def changed(project):
     return {os.path.relpath(top / e[3:], project).replace(os.sep, "/") for e in out.split("\0") if len(e) > 3}
 
 
-NOISE = re.compile(r"^(ProjectSettings/|\.vscode/|Packages/packages-lock\.json$|"
-                   r".*(RenderPipelineGlobalSettings|DefaultVolumeProfile)\.asset$)")
+def launch_files(project):
+    """Files Unity rewrites on launch, with their bytes: works without git and keeps edits the user has not committed."""
+    found = [project / ".vscode/settings.json", project / "Packages/packages-lock.json", *project.glob("ProjectSettings/*.*")]
+    for pattern in ("*RenderPipelineGlobalSettings.asset", "*DefaultVolumeProfile.asset"):
+        found += [*project.glob("Assets/" + pattern), *project.glob("Assets/*/" + pattern)]
+    return {f.relative_to(project).as_posix(): f.read_bytes() for f in found if f.is_file()}
 
 
-def put_back(project, new):
-    """Revert tracked files that were clean before the run and that Unity rewrites on every launch."""
-    noise = [f for f in new if NOISE.match(f) and git(project, "ls-files", "--error-unmatch", "--", f)]
-    if noise:
-        git(project, "checkout", "--", *noise)
-    return noise
+def put_back(project, saved, wanted=()):
+    done = []
+    for name, data in saved.items():
+        f = project / name
+        if name not in wanted and (not f.is_file() or f.read_bytes() != data):
+            f.write_bytes(data)
+            done.append(name)
+    return sorted(done)
 
 
 def install(project):
@@ -348,6 +354,7 @@ def touches(f, project, req, res):
 def drive(project, req, a):
     editor_version(project)
     before = changed(project)
+    saved = launch_files(project)
     # Not the project's Temp folder: Unity empties it when it exits.
     work = Path(tempfile.mkdtemp(prefix="unity-scene-"))
     result, request = work / "result.json", work / "request.json"
@@ -369,6 +376,7 @@ def drive(project, req, a):
         res = json.loads(result.read_text(encoding="utf-8"))
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        back = [] if opened else put_back(project, saved, {e["target"] for e in req.get("edits", [])})
     blocked = [e for e in res["errors"] if e.startswith("BLOCKED")]
     if blocked:
         raise Problem(3, blocked[0][9:] + "; nothing was changed. Ask the user.")
@@ -376,8 +384,9 @@ def drive(project, req, a):
     new = sorted(f for f in (after or set()) - (before or set()) if not touches(f, project, req, res)) \
         if before is not None and after is not None else []
     res["route"] = "open Editor" if opened else "batch mode"
-    res["putBack"] = [] if opened else put_back(project, new)
-    res["alsoChanged"] = [f for f in new if f not in res["putBack"]]
+    res["putBack"], res["alsoChanged"] = back, new
+    if before is None:
+        res["notes"].append("the project is not in git, so other changed files cannot be listed")
     return res
 
 
@@ -399,7 +408,7 @@ def summary(res):
         rows = [i for i in res["instances"] if i["property"] == prop]
         over = [f"{i['scene']}:{i['object']} = {i['value']}" for i in rows if i["overridden"]]
         out.append(f"instances, {prop}: {len(rows) - len(over)} follow the prefab"
-                   + (f", {len(over)} override it: {', '.join(over)}" if over else ""))
+                   + (f", {len(over)} do not: {', '.join(over[:30])}" if over else ""))
     for s in res["shots"]:
         line = f"picture {s['name']}: {s['file']} | sees {len(s['seen'])}"
         for key, label in (("notSeen", "not seen"), ("cutOff", "partly outside")):
@@ -550,6 +559,9 @@ def main(argv=None):
         for i, e in enumerate(edits):
             if check("edit", e, f"edits[{i}]", bad):
                 bad += [f"edits[{i}]: needs {k}" for k in ("target", "property", "value") if k not in e]
+                if not re.fullmatch(r"Assets/.+\.(prefab|unity|mat|asset)", str(e.get("target", ""))):
+                    bad.append(f"edits[{i}].target: a .prefab, .unity, .mat or .asset file under Assets/ (settings of imported "
+                               "models and of the project need another route)")
                 v = e.get("value")
                 e["value"] = str(v).lower() if isinstance(v, bool) else ",".join(map(str, v)) if isinstance(v, list) else str(v)
         refuse(bad)

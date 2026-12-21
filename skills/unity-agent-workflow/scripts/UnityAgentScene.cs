@@ -127,7 +127,7 @@ public static class UnityAgentScene
     [Serializable] public class Problem { public string level = "", type = "", @object = "", detail = ""; }
 
     static Result R;
-    static bool sceneChanged;
+    static bool sceneChanged, building;
 
     // ---- Entry points ----
 
@@ -147,7 +147,7 @@ public static class UnityAgentScene
     {
         var req = JsonUtility.FromJson<Request>(File.ReadAllText(requestPath));
         R = new Result { unity = Application.unityVersion, pipeline = PipelineName() };
-        sceneChanged = false;
+        sceneChanged = building = false;
         SceneSetup[] setup = null;
         bool async = ShaderUtil.allowAsyncCompilation;
         try
@@ -159,6 +159,11 @@ public static class UnityAgentScene
         catch (Exception e)
         {
             R.errors.Add(e is InvalidOperationException ? e.Message : e.ToString());
+            if (building)
+            {
+                R.created.RemoveAll(x => !x.StartsWith("Assets/")); R.updated.RemoveAll(x => !x.StartsWith("Assets/")); R.removed.Clear();
+                R.notes.Add("the scene itself was not saved");
+            }
         }
         finally
         {
@@ -223,6 +228,7 @@ public static class UnityAgentScene
     static void Build(Spec s)
     {
         mats.Clear();
+        building = true;
         string folder = s.folder != "" ? s.folder.TrimEnd('/') : Path.ChangeExtension(s.scene, null).Replace('\\', '/');
         if (s.materials.Length > 0) EnsureFolder(folder);
         foreach (var m in s.materials) mats[m.name] = EnsureMaterial(m, folder + "/" + m.name + ".mat");
@@ -246,14 +252,25 @@ public static class UnityAgentScene
         }
         var named = new HashSet<GameObject>();
         foreach (var o in Expand(s.objects)) named.Add(Ensure(o, null));
-        foreach (var root in scene.GetRootGameObjects())
-            if (!named.Contains(root) && R.notInSpec.Count < 50) R.notInSpec.Add(root.name);
+        foreach (var root in scene.GetRootGameObjects()) Unnamed(root, named, null);
         if (sceneChanged)
         {
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, s.scene)) throw Stop("could not save " + s.scene);
         }
-        AssetDatabase.SaveAssets();
+        building = false;
+    }
+
+    // Lists what the spec does not name, below named objects too. The inside of a prefab instance belongs to its prefab.
+    static void Unnamed(GameObject go, HashSet<GameObject> named, GameObject prefabRoot)
+    {
+        if (go != prefabRoot && !named.Contains(go))
+        {
+            if (PrefabUtility.IsPartOfPrefabInstance(go) && !PrefabUtility.IsOutermostPrefabInstanceRoot(go) && !PrefabUtility.IsAddedGameObjectOverride(go)) return;
+            if (R.notInSpec.Count < 50) R.notInSpec.Add((prefabRoot != null ? prefabRoot.name + ".prefab:" : "") + PathOf(go, prefabRoot));
+            return;
+        }
+        foreach (Transform c in go.transform) Unnamed(c.gameObject, named, prefabRoot);
     }
 
     static void EnsureFolder(string path)
@@ -279,6 +296,11 @@ public static class UnityAgentScene
             AssetDatabase.CreateAsset(mat, path);
         }
         bool ch = false;
+        if (!made && m.shader != "" && mat.shader.name != m.shader)
+        {
+            mat.shader = Shader.Find(m.shader) ?? throw Stop("material " + m.name + ": shader not found: " + m.shader);
+            ch = true;
+        }
         if (m.color != "") foreach (var p in new[] { "_BaseColor", "_Color" }) ch |= SetColor(mat, p, Col(m.color));
         if (m.metallic >= 0) ch |= SetFloat(mat, "_Metallic", m.metallic);
         if (m.smoothness >= 0) { ch |= SetFloat(mat, "_Smoothness", m.smoothness); ch |= SetFloat(mat, "_Glossiness", m.smoothness); }
@@ -294,8 +316,12 @@ public static class UnityAgentScene
             if (Enum.TryParse("RealtimeDirectEmission", out MaterialGlobalIlluminationFlags direct)) want |= (int)direct;
             if (gi != want) { mat.globalIlluminationFlags = (MaterialGlobalIlluminationFlags)want; ch = true; }
         }
-        if (made) { EditorUtility.SetDirty(mat); R.created.Add(path); }
-        else if (ch) { EditorUtility.SetDirty(mat); R.updated.Add(path); }
+        if (made || ch)
+        {
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssetIfDirty(mat);   // never SaveAssets: in an open Editor that writes the user's own unsaved work
+            (made ? R.created : R.updated).Add(path);
+        }
         else R.unchanged++;
         return mat;
     }
@@ -330,9 +356,13 @@ public static class UnityAgentScene
                 SceneManager.MoveGameObjectToScene(root, temp);
             }
             p.objects[0].name = root.name = Path.GetFileNameWithoutExtension(p.path);
+            if (!SameKind(root, p.objects[0]))
+                throw Stop(p.path + ": the root is no longer a " + p.objects[0].kind + ". A root cannot be swapped without breaking its instances; put the shape in a child");
             var list = Expand(p.objects);
             Apply(root, list[0], root, !exists);
-            for (int i = 1; i < list.Count; i++) Ensure(list[i], root);
+            var named = new HashSet<GameObject>();
+            for (int i = 1; i < list.Count; i++) named.Add(Ensure(list[i], root));
+            Unnamed(root, named, root);
             if (!exists || sceneChanged) PrefabUtility.SaveAsPrefabAsset(root, p.path);
         }
         finally
@@ -389,7 +419,7 @@ public static class UnityAgentScene
         GameObject parent = prefabRoot;
         if (o.parent != "") parent = Find(o.parent, prefabRoot) ?? throw Stop(o.name + ": parent not found: " + o.parent);
         string path = parent != null && parent != prefabRoot ? PathOf(parent, prefabRoot) + "/" + o.name : o.name;
-        var go = Find(path, prefabRoot);
+        var go = Find(path, prefabRoot, true);
         bool made = go == null, replaced = false;
         int index = -1;
         if (!made && !SameKind(go, o))
@@ -446,6 +476,8 @@ public static class UnityAgentScene
         }
         if (o.kind == "light") return go.GetComponent<Light>() != null;
         if (o.kind == "camera") return go.GetComponent<Camera>() != null;
+        if (go.GetComponent<Renderer>() != null && !PrefabUtility.IsPartOfPrefabInstance(go))
+            R.notes.Add(o.name + " is 'empty' in the spec but the existing object has a renderer; it was left as it is. To replace it, build once with it under remove");
         return true;
     }
 
@@ -466,7 +498,7 @@ public static class UnityAgentScene
         if (o.on != "")
         {
             var under = Find(o.on, prefabRoot) ?? throw Stop(o.name + ": 'on' object not found: " + o.on);
-            if (!Bounds_(under, out var ub)) throw Stop(o.on + " has nothing visible to stand on");
+            if (!Bounds_(under, out var ub, go)) throw Stop(o.on + " has nothing visible to stand on");
             float low = Bounds_(go, out var gb) ? gb.min.y - t.position.y : 0;
             var w = t.position; w.y = ub.max.y - low; t.position = w;
         }
@@ -477,11 +509,13 @@ public static class UnityAgentScene
         }
         if ((t.localPosition - p0).sqrMagnitude > 1e-8f || (t.localScale - s0).sqrMagnitude > 1e-8f || Quaternion.Angle(t.localRotation, r0) > 0.02f) ch = true;
         else { t.localPosition = p0; t.localRotation = r0; t.localScale = s0; }   // no rounding noise in the file
+        if (o.tag != "" && !UnityEditorInternal.InternalEditorUtility.tags.Contains(o.tag))
+            throw Stop(o.name + ": the project has no tag '" + o.tag + "'; it has " + string.Join(", ", UnityEditorInternal.InternalEditorUtility.tags));
         if (o.tag != "" && go.tag != o.tag) { go.tag = o.tag; ch = true; }
         if (o.material != "")
         {
             var mat = FindMaterial(o.material);
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            foreach (var r in Own(go))
             {
                 if (r.sharedMaterials.Length > 0 && r.sharedMaterials.All(m => m == mat)) continue;
                 r.sharedMaterials = Enumerable.Repeat(mat, Mathf.Max(1, r.sharedMaterials.Length)).ToArray();
@@ -520,7 +554,7 @@ public static class UnityAgentScene
     static void PlaceBeside(GameObject go, Obj o, GameObject prefabRoot)
     {
         var other = Find(o.beside.target, prefabRoot) ?? throw Stop(o.name + ": 'beside' object not found: " + o.beside.target);
-        if (!Bounds_(other, out var ob) || !Bounds_(go, out var gb)) throw Stop(o.name + ": 'beside' needs two visible objects");
+        if (!Bounds_(other, out var ob, go) || !Bounds_(go, out var gb)) throw Stop(o.name + ": 'beside' needs two visible objects");
         var p = go.transform.position;
         var off = gb.center - p;
         switch (o.beside.side)
@@ -598,12 +632,11 @@ public static class UnityAgentScene
                 var asset = AssetDatabase.LoadMainAssetAtPath(target) ?? throw Stop("no asset at " + target);
                 bool ch = false;
                 foreach (var e in group) ch |= SetOn(asset, e);
-                if (ch) R.updated.Add(target);
+                if (ch) { EditorUtility.SetDirty(asset); AssetDatabase.SaveAssetIfDirty(asset); R.updated.Add(target); }
             }
         }
-        AssetDatabase.SaveAssets();
         foreach (var e in edits.Where(e => e.target.EndsWith(".prefab"))) ReportInstances(e);
-        foreach (var mat in edits.Select(e => e.target).Where(p => p.EndsWith(".mat")).Distinct()) ReportUsers(mat);
+        foreach (var mat in R.updated.Where(p => p.EndsWith(".mat")).Distinct().ToList()) ReportUsers(mat);
     }
 
     static bool SetProperty(GameObject go, Edit e)
@@ -666,8 +699,15 @@ public static class UnityAgentScene
                 if (i < 0) throw Stop(p.propertyPath + " takes one of " + string.Join(", ", p.enumNames));
                 p.enumValueIndex = i; break;
             case SerializedPropertyType.ObjectReference:
-                p.objectReferenceValue = v == "" ? null : AssetDatabase.LoadMainAssetAtPath(v) ?? throw Stop("no asset at " + v);
-                break;
+                if (v == "") { p.objectReferenceValue = null; break; }
+                var main = AssetDatabase.LoadMainAssetAtPath(v) ?? throw Stop("no asset at " + v);
+                // The field wants one type: the file's main asset, a part of it (the sprite of a texture) or a component.
+                var tries = new List<Object> { main };
+                tries.AddRange(AssetDatabase.LoadAllAssetsAtPath(v).Where(x => x != null && x != main));
+                var old = p.objectReferenceValue;
+                foreach (var x in tries) { p.objectReferenceValue = x; if (p.objectReferenceValue == x) return; }
+                p.objectReferenceValue = old;
+                throw Stop(p.propertyPath + " (" + p.type + ") cannot hold anything in " + v + ", which is a " + main.GetType().Name);
             default: throw Stop(p.propertyPath + " is a " + p.propertyType + "; set one of its fields, such as " + p.propertyPath + ".x");
         }
     }
@@ -709,30 +749,37 @@ public static class UnityAgentScene
             (users.Count > 1 ? ". All of them changed; to change only one, give it its own material" : ""));
     }
 
-    // Every scene that uses the prefab: what each instance now has, and which ones override it.
+    // Every scene and prefab that uses this prefab: what each copy has now, and which do not follow. The value is
+    // compared, not only the override mark, because a nested prefab or a variant can override it on the way.
     static void ReportInstances(Edit e)
     {
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>(e.target);
-        foreach (var guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets" }))
+        var part = e.@object == "" || e.@object == asset.name ? asset : Find(e.@object, asset);
+        Object edited = Pick(part, e.component);
+        string want = Read(new SerializedObject(edited).FindProperty(e.property));
+        foreach (var guid in AssetDatabase.FindAssets("t:Scene t:Prefab", new[] { "Assets" }))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
-            if (!AssetDatabase.GetDependencies(path, true).Contains(e.target)) continue;
-            Open(path);
-            foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+            if (path == e.target || !AssetDatabase.GetDependencies(path, true).Contains(e.target)) continue;
+            bool scene = path.EndsWith(".unity");
+            if (scene) Open(path);
+            var roots = scene ? SceneManager.GetActiveScene().GetRootGameObjects() : new[] { AssetDatabase.LoadAssetAtPath<GameObject>(path) };
+            foreach (var root in roots)
                 foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 {
-                    if (!PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) continue;
-                    if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject) != e.target) continue;
-                    var go = e.@object == "" || e.@object == asset.name ? t.gameObject : t.Find(e.@object)?.gameObject;
-                    if (go == null) continue;
-                    Object on = e.component == "" || e.component == "GameObject" ? go : (Object)go.GetComponents<Component>().FirstOrDefault(c => c != null && c.GetType().Name == e.component);
-                    if (on == null) continue;
+                    var on = Pick(t.gameObject, e.component);
+                    if (on == null || PrefabUtility.GetCorrespondingObjectFromSourceAtPath(on, e.target) != edited) continue;
                     var p = new SerializedObject(on).FindProperty(e.property);
                     if (p == null) continue;
-                    R.instances.Add(new Instance { scene = path, @object = PathOf(t.gameObject, null), property = e.property, value = Read(p), overridden = p.prefabOverride });
+                    string has = Read(p);
+                    R.instances.Add(new Instance { scene = path, @object = PathOf(t.gameObject, null), property = e.property, value = has, overridden = has != want || p.prefabOverride });
                 }
         }
+        if (R.instances.All(i => i.property != e.property)) R.notes.Add("no scene or prefab in Assets uses " + e.target);
     }
+
+    static Object Pick(GameObject go, string component) => component == "" || component == "GameObject" ? go
+        : (Object)go.GetComponents<Component>().FirstOrDefault(c => c != null && c.GetType().Name == component);
 
     // ---- List ----
 
@@ -760,16 +807,47 @@ public static class UnityAgentScene
 
     static List<Unit> Units()
     {
-        var map = new Dictionary<GameObject, Unit>();
+        var all = new List<Renderer>(); var lower = new HashSet<Renderer>();
         foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
-            foreach (var r in root.GetComponentsInChildren<Renderer>(false))
+        {
+            all.AddRange(root.GetComponentsInChildren<Renderer>(false).Where(r => r.enabled));
+            foreach (var g in root.GetComponentsInChildren<LODGroup>(false))
             {
-                if (!r.enabled) continue;
-                var go = PrefabUtility.GetOutermostPrefabInstanceRoot(r.gameObject) ?? r.gameObject;
-                if (!map.TryGetValue(go, out var u)) map[go] = u = new Unit { go = go, name = PathOf(go, null), b = r.bounds };
-                u.rs.Add(r); u.b.Encapsulate(r.bounds);
+                var lods = g.GetLODs();
+                for (int i = 1; i < lods.Length; i++) lower.UnionWith(lods[i].renderers.Where(r => r != null && !lods[0].renderers.Contains(r)));
             }
-        return map.Values.ToList();
+        }
+        all.RemoveAll(lower.Contains);
+        // A prefab instance is one object, unless it is a whole level: then look inside it.
+        var size = new Dictionary<GameObject, int>();
+        foreach (var r in all)
+        {
+            var o = PrefabUtility.GetOutermostPrefabInstanceRoot(r.gameObject);
+            if (o != null) { size.TryGetValue(o, out int n); size[o] = n + 1; }
+        }
+        var map = new Dictionary<GameObject, Unit>();
+        foreach (var r in all)
+        {
+            var go = PrefabUtility.GetOutermostPrefabInstanceRoot(r.gameObject);
+            if (go != null && (size[go] >= 30 || size[go] > 3 && size[go] * 2 > all.Count))
+            {
+                var level = go;
+                go = null;
+                for (var t = r.transform; t != null && t.gameObject != level; t = t.parent)
+                    if (PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) go = t.gameObject;
+            }
+            if (go == null) go = r.gameObject;
+            if (!map.TryGetValue(go, out var u)) map[go] = u = new Unit { go = go, name = PathOf(go, null), b = r.bounds };
+            u.rs.Add(r); u.b.Encapsulate(r.bounds);
+        }
+        var units = map.Values.ToList();
+        foreach (var same in units.GroupBy(u => u.name).Where(g => g.Count() > 1).ToList())
+        {
+            int i = 0;
+            foreach (var u in same) u.name += " [" + ++i + "]";
+            R.notes.Add(i + " objects are called " + same.Key + "; they are numbered here in hierarchy order");
+        }
+        return units;
     }
 
     static List<Shot> Shoot(List<Unit> units, List<View> views, Request q)
@@ -782,6 +860,11 @@ public static class UnityAgentScene
             views.Add(new View { name = "top", from = new[] { 0f, 1f, 0f } });
         }
         var main = Camera.main;
+        if (main == null)
+        {
+            main = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Camera>()).FirstOrDefault(c => c.isActiveAndEnabled);
+            if (main != null) R.notes.Add("no camera has the MainCamera tag; the main-camera picture uses " + PathOf(main.gameObject, null));
+        }
         bool save = q.ops.Contains("shots");
         if (save) Directory.CreateDirectory(q.outDir);
         DynamicGI.UpdateEnvironment();
@@ -974,16 +1057,18 @@ public static class UnityAgentScene
     static void Add(string level, string type, string obj, string detail) =>
         R.problems.Add(new Problem { level = level, type = type, @object = obj, detail = detail });
 
-    // A fault that sits in a prefab asset shows up in every instance: report it once, where it is fixed.
-    static void AddFrom(string type, GameObject go, string path, string detail, bool ownToScene)
+    // A fault that sits in a prefab asset shows up in every instance: report it once, in the prefab where it starts.
+    static void AddFrom(string type, Object on, string path, string detail, Func<Object, bool> faulty)
     {
-        var source = ownToScene ? null : PrefabUtility.GetCorrespondingObjectFromOriginalSource(go);
-        if (source == null) { Add("error", type, path, detail); return; }
-        string asset = AssetDatabase.GetAssetPath(source) + ":" + PathOf(source, null);
-        var seen = R.problems.FirstOrDefault(p => p.type == type && p.@object == asset && p.detail.StartsWith(detail));
-        if (seen == null) { Add("error", type, asset, detail + " (in the prefab; instances here: 1, first " + path + ")"); return; }
-        int at = seen.detail.IndexOf("instances here: ") + 16, end = seen.detail.IndexOf(',', at);
-        seen.detail = seen.detail.Substring(0, at) + (int.Parse(seen.detail.Substring(at, end - at)) + 1) + seen.detail.Substring(end);
+        var at = on;
+        for (var s = PrefabUtility.GetCorrespondingObjectFromSource(on); s != null && faulty(s); s = PrefabUtility.GetCorrespondingObjectFromSource(s)) at = s;
+        if (at == on) { Add("error", type, path, detail); return; }
+        string asset = AssetDatabase.GetAssetPath(at) + ":" + PathOf(at is Component c ? c.gameObject : (GameObject)at, null);
+        const string mark = "instances here: ";
+        var seen = R.problems.FirstOrDefault(p => p.type == type && p.@object == asset && p.detail.StartsWith(detail + " ("));
+        if (seen == null) { Add("error", type, asset, detail + " (in the prefab; " + mark + "1, first " + path + ")"); return; }
+        int i = seen.detail.IndexOf(mark) + mark.Length, end = seen.detail.IndexOf(',', i);
+        seen.detail = seen.detail.Substring(0, i) + (int.Parse(seen.detail.Substring(i, end - i)) + 1) + seen.detail.Substring(end);
     }
 
     static void Inspect(List<Unit> units, List<Shot> shots)
@@ -995,20 +1080,20 @@ public static class UnityAgentScene
                 var go = t.gameObject; string path = PathOf(go, null);
                 int missing = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(go);
                 if (missing > 0)
-                {
-                    var src = PrefabUtility.GetCorrespondingObjectFromOriginalSource(go);
                     AddFrom("missing-script", go, path, missing + " component(s) whose script no longer exists",
-                        src == null || GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(src) != missing);
-                }
+                        s => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount((GameObject)s) == missing);
                 if (PrefabUtility.IsPrefabAssetMissing(go)) Add("error", "missing-prefab", path, "its prefab asset no longer exists");
-                var s = t.localScale;
-                if (s.x == 0 || s.y == 0 || s.z == 0) Add("error", "zero-scale", path, "scale " + s.ToString("F3"));
+                var sc = t.localScale;
+                if (sc.x == 0 || sc.y == 0 || sc.z == 0) Add("error", "zero-scale", path, "scale " + sc.ToString("F3"));
                 foreach (var c in go.GetComponents<Component>())
                 {
                     if (c == null) continue;
-                    if (c is Camera && go.activeInHierarchy) cams++;
-                    if (c is Light && go.activeInHierarchy) lights++;
-                    if (c is AudioListener && go.activeInHierarchy) listeners++;
+                    if (c is Behaviour b && b.isActiveAndEnabled)
+                    {
+                        if (c is Camera) cams++;
+                        if (c is Light) lights++;
+                        if (c is AudioListener) listeners++;
+                    }
                     MissingReferences(c, path);
                     if (c is Renderer r) CheckMaterials(r, path);
                 }
@@ -1028,7 +1113,12 @@ public static class UnityAgentScene
         {
             if (p.propertyType != SerializedPropertyType.ObjectReference || p.objectReferenceValue != null || !HasId(p)) continue;
             if (p.propertyPath == "m_Script") continue;
-            AddFrom("missing-reference", c.gameObject, path, c.GetType().Name + "." + p.propertyPath + " points at something that no longer exists", p.prefabOverride);
+            string at = p.propertyPath;
+            AddFrom("missing-reference", c, path, c.GetType().Name + "." + at + " points at something that no longer exists", s =>
+            {
+                var q = new SerializedObject(s).FindProperty(at);
+                return q != null && q.propertyType == SerializedPropertyType.ObjectReference && q.objectReferenceValue == null && HasId(q);
+            });
         }
     }
 
@@ -1043,21 +1133,49 @@ public static class UnityAgentScene
 
     static void CheckMaterials(Renderer r, string path)
     {
-        bool srp = GraphicsSettings.currentRenderPipeline != null;
-        foreach (var m in r.sharedMaterials)
+        var ms = r.sharedMaterials;
+        var slots = new SerializedObject(r).FindProperty("m_Materials");
+        for (int i = 0; i < ms.Length; i++)
         {
+            int k = i; var m = ms[i];
+            Func<Object, bool> same = s => { var o = ((Renderer)s).sharedMaterials; return k < o.Length && o[k] == m; };
             if (m == null)
             {
-                if (!R.problems.Any(p => p.@object == path && p.type == "missing-reference" && p.detail.Contains("m_Materials")))
-                    Add("error", "no-material", path, "an empty material slot: it draws pink or not at all");
+                if (slots == null || i >= slots.arraySize || !HasId(slots.GetArrayElementAtIndex(i)))   // else it is a missing-reference
+                    AddFrom("no-material", r, path, "material slot " + i + " is empty: it draws pink or not at all", same);
                 continue;
             }
-            string sh = m.shader == null ? "" : m.shader.name;
-            if (m.shader == null || sh == "Hidden/InternalErrorShader" || ShaderUtil.ShaderHasError(m.shader) || !m.shader.isSupported)
-                Add("error", "broken-shader", path, m.name + " uses a shader that is missing or does not compile");
-            else if (srp && (sh == "Standard" || sh == "Standard (Specular setup)" || sh.StartsWith("Legacy Shaders/")))
-                Add("error", "broken-shader", path, m.name + " uses the built-in shader " + sh + ", which draws pink in this render pipeline");
+            string why = Pink(m);
+            if (why != "") AddFrom("broken-shader", r, path, m.name + " " + why, same);
         }
+    }
+
+    static string Pink(Material m)
+    {
+        var s = m.shader;
+        if (s == null || s.name == "Hidden/InternalErrorShader" || ShaderUtil.ShaderHasError(s) || !s.isSupported)
+            return "uses a shader that is missing, does not compile or does not run here";
+        var pipe = GraphicsSettings.currentRenderPipeline;
+        ShaderTagId forPipe = new ShaderTagId("RenderPipeline"), mode = new ShaderTagId("LightMode");
+        if (pipe == null)
+        {
+            // Serialized: subshaderCount also counts the fallback, and URP falls back to its own pink error shader.
+            var data = ShaderUtil.GetShaderData(s);
+            for (int i = 0; i < data.SerializedSubshaderCount; i++) if (data.GetSerializedSubshader(i).FindTagValue(forPipe).name == "") return "";
+            return "uses " + s.name + ", which is for a scriptable render pipeline and draws pink in the built-in one";
+        }
+        if (!pipe.GetType().Name.StartsWith("Universal"))
+            return s.name.StartsWith("Standard") || s.name.StartsWith("Legacy Shaders/") ? "uses the built-in shader " + s.name + ", which draws pink in this render pipeline" : "";
+        // URP draws passes without a LightMode or with its own ones; a shader that only has the built-in ones is pink.
+        bool old = false;
+        for (int i = 0; i < s.subshaderCount; i++)
+            for (int p = 0; p < s.GetPassCountInSubshader(i); p++)
+            {
+                string l = s.FindPassTagValue(i, p, mode).name;
+                if (l == "" || l == "SRPDefaultUnlit" || l.StartsWith("Universal")) return "";
+                old |= l.ToUpperInvariant() == "FORWARDBASE" || l.ToUpperInvariant() == "PREPASSBASE" || l.ToUpperInvariant().StartsWith("VERTEX") || l.ToUpperInvariant() == "ALWAYS";
+            }
+        return old ? "uses the built-in shader " + s.name + ", which draws pink in this render pipeline" : "";
     }
 
     static void Unseen(List<Unit> ask, List<Unit> units, List<Shot> shots)
@@ -1066,9 +1184,12 @@ public static class UnityAgentScene
         foreach (var u in ask)
         {
             if (!shots.All(s => s.notSeen.Contains(u.name))) continue;
+            if (u.rs.Any(r => r.sharedMaterials.Any(m => m == null || Pink(m) != ""))) continue;   // already reported; pink on pink cannot be told apart
             var host = units.Where(o => o != u && Inside(u, o)).OrderBy(o => o.b.size.sqrMagnitude).FirstOrDefault();
-            Add(host != null ? "error" : "check", "hidden", u.name, host != null
-                ? "completely inside " + host.name + " at " + u.go.transform.position.ToString("F2")
+            // A view from inside the host means the host is a room, and a flat host has no inside to be stuck in.
+            bool room = host != null && (shots.Any(s => host.b.Contains(s.position)) || Mathf.Min(host.b.size.x, host.b.size.y, host.b.size.z) < 0.01f);
+            Add(host != null && !room ? "error" : "check", "hidden", u.name, host != null
+                ? "not visible in any view, and completely inside " + host.name + " at " + u.go.transform.position.ToString("F2")
                 : "not visible in any of the " + shots.Count + " views, at " + u.go.transform.position.ToString("F2"));
         }
     }
@@ -1118,8 +1239,9 @@ public static class UnityAgentScene
     static void Overlaps(List<Unit> units, HashSet<Unit> twins)
     {
         var found = new List<(float depth, string a, string b)>();
-        for (int i = 0; i < units.Count && units.Count <= 1500; i++)
-            for (int j = i + 1; j < units.Count; j++)
+        units = units.OrderBy(u => u.b.min.x).ToList();
+        for (int i = 0; i < units.Count; i++)
+            for (int j = i + 1; j < units.Count && units[j].b.min.x <= units[i].b.max.x; j++)
             {
                 Unit a = units[i], b = units[j];
                 if (twins.Contains(a) && twins.Contains(b)) continue;
@@ -1137,10 +1259,18 @@ public static class UnityAgentScene
 
     static float Least(Vector3 v) => Mathf.Min(v.x, Mathf.Min(v.y, v.z));
 
+    // What a renderer draws and how it is turned: two quads back to back, or two sprites in one place, are not doubles.
+    static string Look_(Renderer r)
+    {
+        var what = r is SpriteRenderer sr ? (Object)sr.sprite : r is SkinnedMeshRenderer sk ? sk.sharedMesh
+            : r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
+        return (what == null ? r.name : what.name + AssetDatabase.GetAssetPath(what)) + (r.transform.forward + r.transform.up * 3).ToString("F2");
+    }
+
     static HashSet<Unit> Doubles(List<Unit> units)
     {
         var twins = new HashSet<Unit>();
-        foreach (var g in units.GroupBy(u => u.b.center.ToString("F3") + u.b.size.ToString("F3") + (u.go.GetComponentInChildren<MeshFilter>()?.sharedMesh?.name ?? "")).Where(g => g.Count() > 1))
+        foreach (var g in units.GroupBy(u => u.b.center.ToString("F3") + u.b.size.ToString("F3") + string.Join("|", u.rs.Select(Look_))).Where(g => g.Count() > 1))
         {
             twins.UnionWith(g);
             Add("error", "duplicate", string.Join(" and ", g.Select(u => u.name)), "the same mesh in the same place, " + g.Count() + " times");
@@ -1156,13 +1286,13 @@ public static class UnityAgentScene
         return p == null ? "built-in" : p.GetType().Name;
     }
 
-    static GameObject Find(string path, GameObject prefabRoot)
+    static GameObject Find(string path, GameObject prefabRoot, bool partOnly = false)
     {
         var parts = path.Split('/');
         IEnumerable<Transform> level;
         if (prefabRoot != null)
         {
-            if (parts[0] == prefabRoot.name) { if (parts.Length == 1) return prefabRoot; parts = parts.Skip(1).ToArray(); }
+            if (!partOnly && parts[0] == prefabRoot.name && prefabRoot.transform.Find(parts[0]) == null) { if (parts.Length == 1) return prefabRoot; parts = parts.Skip(1).ToArray(); }
             level = prefabRoot.transform.Cast<Transform>();
         }
         else level = SceneManager.GetActiveScene().GetRootGameObjects().Select(g => g.transform);
@@ -1184,12 +1314,29 @@ public static class UnityAgentScene
         return p;
     }
 
-    static bool Bounds_(GameObject go, out Bounds b)
+    // The renderers that make up the object itself. A lamp parented to a table is not part of the table's size,
+    // and painting the table does not paint the lamp. An empty object stands for everything in it.
+    static IEnumerable<Renderer> Own(GameObject go, GameObject without = null)
+    {
+        IEnumerable<Renderer> all = go.GetComponentsInChildren<Renderer>(true)
+            .Where(r => !(r is ParticleSystemRenderer) && !(r is TrailRenderer));
+        if (without != null && without != go) all = all.Where(r => !r.transform.IsChildOf(without.transform));
+        if (PrefabUtility.IsAnyPrefabInstanceRoot(go)) return all.Where(r => !Added(r.transform, go.transform)).ToList();
+        var own = go.GetComponent<Renderer>();
+        return own != null ? new List<Renderer> { own } : all.ToList();
+    }
+
+    static bool Added(Transform t, Transform root)
+    {
+        for (; t != null && t != root; t = t.parent) if (PrefabUtility.IsAddedGameObjectOverride(t.gameObject)) return true;
+        return false;
+    }
+
+    static bool Bounds_(GameObject go, out Bounds b, GameObject without = null)
     {
         b = default; bool any = false;
-        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        foreach (var r in Own(go, without))
         {
-            if (r is ParticleSystemRenderer || r is TrailRenderer) continue;
             if (any) b.Encapsulate(r.bounds); else { b = r.bounds; any = true; }
         }
         return any;

@@ -1,7 +1,6 @@
 """Checks of unity_scene.py that need no Unity: python tests/test_unity_scene.py (standard library, Python 3.9+)."""
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -90,25 +89,26 @@ class Files(unittest.TestCase):
         us.uninstall(self.p)
         self.assertEqual(os.listdir(self.p / "Assets"), [])
 
-    def test_put_back_only_touches_known_files(self):
-        def git(*a):
-            subprocess.run(["git", "-C", str(self.p), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a],
-                           check=True, capture_output=True)
-        git("init", "-q")
-        for f in ("ProjectSettings/A.asset", "ProjectSettings/B.asset", "Assets/Mine.txt"):
+    def test_put_back_keeps_the_users_own_edits(self):
+        for f, text in (("ProjectSettings/A.asset", "one"), ("ProjectSettings/B.asset", "uncommitted"), ("Assets/Mine.txt", "one")):
             (self.p / f).parent.mkdir(exist_ok=True)
-            (self.p / f).write_text("one")
-        git("add", "-A")
-        git("commit", "-qm", "x")
-        (self.p / "ProjectSettings/B.asset").write_text("the user's own edit")
-        before = us.changed(self.p)
-        (self.p / "ProjectSettings/A.asset").write_text("two")
+            (self.p / f).write_text(text)
+        saved = us.launch_files(self.p)
+        (self.p / "ProjectSettings/A.asset").write_text("rewritten by Unity")
         (self.p / "Assets/Mine.txt").write_text("two")
-        new = sorted(us.changed(self.p) - before)
-        self.assertEqual(us.put_back(self.p, new), ["ProjectSettings/A.asset"])
+        self.assertEqual(us.put_back(self.p, saved), ["ProjectSettings/A.asset"])
         self.assertEqual((self.p / "ProjectSettings/A.asset").read_text(), "one")
-        self.assertEqual((self.p / "ProjectSettings/B.asset").read_text(), "the user's own edit")
+        self.assertEqual((self.p / "ProjectSettings/B.asset").read_text(), "uncommitted")
         self.assertEqual((self.p / "Assets/Mine.txt").read_text(), "two")
+
+    def test_set_refuses_targets_it_cannot_keep(self):
+        (self.p / "ProjectSettings").mkdir()
+        edits = self.p / "e.json"
+        for target in ("ProjectSettings/TimeManager.asset", "Assets/Tri.obj"):
+            edits.write_text(json.dumps([{"target": target, "property": "x", "value": 1}]))
+            with self.assertRaises(us.Problem) as e:
+                us.main(["set", str(edits), "--project", str(self.p)])
+            self.assertEqual(e.exception.code, 2)
 
     def test_touches(self):
         res = result(created=["Assets/New/M.mat", "Tent"], scene="Assets/S.unity")
@@ -136,7 +136,7 @@ class Summary(unittest.TestCase):
     def test_overrides_and_side_effects_are_named(self):
         rows = [{"scene": "S", "object": o, "property": "p", "value": "1", "overridden": v} for o, v in (("A", False), ("B", True))]
         text = us.summary(result(instances=rows, alsoChanged=["Assets/X"]))
-        self.assertIn("1 follow the prefab, 1 override it: S:B = 1", text)
+        self.assertIn("1 follow the prefab, 1 do not: S:B = 1", text)
         self.assertIn("ALSO CHANGED, not asked for: Assets/X", text)
 
     def test_failure_is_not_called_clean(self):
