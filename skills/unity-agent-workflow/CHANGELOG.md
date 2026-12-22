@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261221-1 · 2026-12-21 · Scenes: build, change, picture and inspect them with unity_scene.py (1.3.0)
+- because: T-20261221-1, R-20261221-1, L-004, L-005
+- files: scripts/unity_scene.py and scripts/UnityAgentScene.cs (new), references/scenes.md (new), SKILL.md (description; Step 3 links the page), evals/evals.json (trigger-5, trigger-6, decoy-5, decoy-6, action-3 to action-6), tests/test_unity_scene.py (repo root)
+
+The skill said to write an editor script for scene work and left the rest to the agent. The script now does it through the Editor API: a JSON spec becomes a scene and stays the same scene when built again, a prefab or material edit reports which copies follow, pictures say which objects can be seen in them, and an inspection finds broken, hidden, doubled and overlapping objects. It uses batch mode or the open Editor, and stops when the open Editor cannot be used safely.
+
 ### C-20261218-1 · 2026-12-18 · Official skill list: create-ui replaces the ui router
 - because: R-20261218-1
 - files: SKILL.md (tooling bullets, Unity-Technologies/skills), RESEARCH.md

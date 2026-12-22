@@ -29,7 +29,7 @@ Keep the spec in the repo (for example `SceneSpecs/Camp.json`): it is the source
 {
  "scene": "Assets/Scenes/Camp.unity",
  "materials": [{"name": "Grass", "color": "#4F6B3A", "smoothness": 0.1},
-               {"name": "Fire", "color": "#FF7A1E", "emission": "#FF6A10", "emissionStrength": 3}],
+               {"name": "Fire", "color": "#FF7A1E", "emission": "#FF6A10", "emissionStrength": 1.5}],
  "prefabs": [{"path": "Assets/Prefabs/Log.prefab", "objects": [
      {"name": "Log"},
      {"name": "Trunk", "kind": "cylinder", "size": [0.4, 1.4, 0.4], "rotation": [0, 0, 90], "position": [0, 0.2, 0], "material": "Assets/Materials/Bark.mat"}]}],
@@ -48,7 +48,7 @@ Keep the spec in the repo (for example `SceneSpecs/Camp.json`): it is the source
 ```
 
 - `kind`: cube, sphere, capsule, cylinder, plane, quad, empty, prefab, model (both with `asset`), light, camera.
-- Materials take `color`, `metallic`, `smoothness`, `emission`, `emissionStrength` and `shader` (default: the render pipeline's own lit shader).
+- Materials take `color`, `metallic`, `smoothness`, `emission`, `emissionStrength` (above about 2, orange turns yellow) and `shader` (default: the render pipeline's own lit shader).
 - `size` is metres along the object's own axes, whatever the mesh measures; `scale` is Unity's scale. `position` is relative to `parent` (a path such as `Houses/House 1`).
 - `on` rests the object on top of another one's box. `beside` puts it next to one: left is -x, right +x, front -z, back +z. For slopes and terrain, set `position` yourself.
 - `repeat` makes `Log 1` to `Log 4`, in a line (`step`) or a ring (`radius`, `startAngle`, `faceCenter`).
