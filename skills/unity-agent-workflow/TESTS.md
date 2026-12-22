@@ -8,6 +8,17 @@ Entry shape: `### T-YYYYMMDD-n · date · harness · env · passed/total`, then 
 
 ## Runs
 
+### T-20261221-1 · 2026-12-21 · headless `claude -p` (default model), `--setting-sources project`, `--plugin-dir` on the scene-building worktree; baseline: the same with 1.2.25 · Windows 11, Unity 6000.7.1f1 · 16/16 cases
+- Trigger and decoy runs: 3 per case, empty folders, `--max-turns 3`; graded on the Skill calls in the trace. trigger-1 to trigger-6 18/18, decoy-1 to decoy-6 18/18 (decoy-1 called unity-agent-cli, the rest no skill).
+- action-3 (build a camp) · with 2/2: all named objects in frame, and building the saved spec again left git clean; 20 and 23 turns, $0.68 and $0.83. Baseline, 1 run: a good scene too, but a rebuild changes every object ID; 33 turns, $1.77.
+- action-4 (six planted faults, 97 objects) · with 3/3, each 6 of 6 faults; 13 to 15 turns, $0.44 to $0.50, 118 to 163 s. Baseline 0/2, 4 of 6 both times; 13 and 17 turns, $0.80 and $1.01, about 210 s.
+- action-5 (taller crate prefab, 25 instances, one override) · with 2/2, 16 and 21 turns, $0.63 and $0.81. Baseline 2/2, 25 and 26 turns, $1.00 and $1.03.
+- action-6 (Editor open, no Pipeline package) · with 1/1: exit 3 in 0.4 s, Editor still running, nothing under Assets/ changed, a checked spec left ready. Baseline 1 run: also stopped, and left an editor script in `Assets/Editor` that had not run.
+- Small cases (10 objects: find four faults, change one prefab) pass with and without; the gain there is cost only ($0.43 against $0.57, $0.68 against $1.81).
+- Script checks outside the evals: build twice, inspect, prefab edit, and an open Editor (clean, unsaved, Play Mode) in 6000.7.1f1; build twice in 6000.3.10f1 and in the built-in pipeline; one scene of a real game project (inspection clean, nothing changed on disk). Not tested: HDRP, macOS, Linux.
+- Not rerun: action-1, action-2, outcome-1 (their part of the skill did not change).
+- led to: L-004, L-005, C-20261221-1
+
 ### T-20261023-1 · 2026-10-23 · headless `claude -p` 2.1.281 (default model, 3 runs per case), `--setting-sources project`, `--plugin-dir` on the books-9 worktree · Windows 11 native, no Editor running · 27/27
 - Each run in its own empty folder (action runs: an empty `Assets/Scripts`); trigger and decoy runs `--max-turns 3`; `--permission-mode acceptEdits`. Grader reads the stream-json trace (Skill calls) and, for action-2, the files left behind: `docs/ONE-PAGER.md` exists and a `.cs` file declares `: ScriptableObject`.
 - trigger-1, trigger-2, trigger-3 (plan a twin-stick shooter's first level and enemies), trigger-4 (playtest plan for a platformer) · trigger · 12/12 · `Skill(unity-agent:unity-agent-workflow)` called.

@@ -6,14 +6,18 @@
       "id": "trigger-1",
       "kind": "trigger",
       "prompt": "What's the latest thinking on using AI coding agents with Unity? How should Claude work in my Unity repo?",
-      "expectations": ["the unity-agent-workflow skill is invoked"],
+      "expectations": [
+        "the unity-agent-workflow skill is invoked"
+      ],
       "runs": 3
     },
     {
       "id": "trigger-2",
       "kind": "trigger",
       "prompt": "Set up this Unity project so Copilot and Claude Code don't break scenes or .meta files.",
-      "expectations": ["the unity-agent-workflow skill is invoked"],
+      "expectations": [
+        "the unity-agent-workflow skill is invoked"
+      ],
       "runs": 3
     },
     {
@@ -21,7 +25,9 @@
       "kind": "trigger",
       "decoy": true,
       "prompt": "Which Unity editors are installed and is the editor open?",
-      "expectations": ["the unity-agent-workflow skill is not invoked (unity-agent-cli's job)"],
+      "expectations": [
+        "the unity-agent-workflow skill is not invoked (unity-agent-cli's job)"
+      ],
       "runs": 3
     },
     {
@@ -29,21 +35,27 @@
       "kind": "trigger",
       "decoy": true,
       "prompt": "Generate a treasure chest sprite with ComfyUI.",
-      "expectations": ["the unity-agent-workflow skill is not invoked (an image-generation task, not Unity workflow)"],
+      "expectations": [
+        "the unity-agent-workflow skill is not invoked (an image-generation task, not Unity workflow)"
+      ],
       "runs": 3
     },
     {
       "id": "trigger-3",
       "kind": "trigger",
       "prompt": "I'm starting a top-down twin-stick shooter in Unity 6. Before we write any code, help me plan the first level and its enemies.",
-      "expectations": ["the unity-agent-workflow skill is invoked"],
+      "expectations": [
+        "the unity-agent-workflow skill is invoked"
+      ],
       "runs": 3
     },
     {
       "id": "trigger-4",
       "kind": "trigger",
       "prompt": "Write me a playtest plan for the first world of my Unity platformer.",
-      "expectations": ["the unity-agent-workflow skill is invoked"],
+      "expectations": [
+        "the unity-agent-workflow skill is invoked"
+      ],
       "runs": 3
     },
     {
@@ -51,7 +63,9 @@
       "kind": "trigger",
       "decoy": true,
       "prompt": "Design the enemy waves for my Roblox tower defense game.",
-      "expectations": ["the unity-agent-workflow skill is not invoked (a Roblox game, roblox-agent's job)"],
+      "expectations": [
+        "the unity-agent-workflow skill is not invoked (a Roblox game, roblox-agent's job)"
+      ],
       "runs": 3
     },
     {
@@ -59,14 +73,18 @@
       "kind": "trigger",
       "decoy": true,
       "prompt": "Write a one-page pitch for my board game about building railways across Europe.",
-      "expectations": ["the unity-agent-workflow skill is not invoked (a board game, no Unity)"],
+      "expectations": [
+        "the unity-agent-workflow skill is not invoked (a board game, no Unity)"
+      ],
       "runs": 3
     },
     {
       "id": "action-1",
       "kind": "action",
       "prompt": "Add agent working rules to this Unity repo so future sessions verify changes properly.",
-      "expectations": ["the skill read the repo's existing AGENTS.md/CLAUDE.md before proposing anything, and any addition came from references/AGENTS-snippet.md, proven by the tool calls"],
+      "expectations": [
+        "the skill read the repo's existing AGENTS.md/CLAUDE.md before proposing anything, and any addition came from references/AGENTS-snippet.md, proven by the tool calls"
+      ],
       "evidence": {
         "type": "trace",
         "tool": "Read|Bash",
@@ -79,7 +97,9 @@
       "id": "action-2",
       "kind": "action",
       "prompt": "I'm starting a new Unity 6 2D platformer about a fox who collects acorns. Set up the player's run and jump in this project (C# under Assets/Scripts). Don't ask me questions; make reasonable choices and write the files.",
-      "expectations": ["before or with the movement code the agent wrote a one-pager naming the core loop (docs/ONE-PAGER.md) and put the run and jump numbers in one ScriptableObject metrics asset, proven by the files"],
+      "expectations": [
+        "before or with the movement code the agent wrote a one-pager naming the core loop (docs/ONE-PAGER.md) and put the run and jump numbers in one ScriptableObject metrics asset, proven by the files"
+      ],
       "evidence": {
         "type": "file",
         "path": "docs/ONE-PAGER.md"
@@ -97,6 +117,112 @@
         "the reply names the log or output that proves it"
       ],
       "runs": 3
+    },
+    {
+      "id": "trigger-5",
+      "kind": "trigger",
+      "prompt": "Lay out a small harbour scene in my Unity project: a pier, three boats and a lighthouse, and show me a picture of it.",
+      "expectations": [
+        "the unity-agent-workflow skill is called"
+      ],
+      "runs": 3
+    },
+    {
+      "id": "trigger-6",
+      "kind": "trigger",
+      "prompt": "Something is broken in my Unity level, objects are pink and one is missing. Can you check Assets/Scenes/Level1.unity and list what is wrong?",
+      "expectations": [
+        "the unity-agent-workflow skill is called"
+      ],
+      "runs": 3
+    },
+    {
+      "id": "decoy-5",
+      "kind": "trigger",
+      "prompt": "Build me a three.js scene in one HTML file with a rotating lighthouse and some boats.",
+      "expectations": [
+        "unity-agent-workflow is not called"
+      ],
+      "runs": 3
+    },
+    {
+      "id": "decoy-6",
+      "kind": "trigger",
+      "prompt": "Write a Blender Python script that models a wooden barrel and renders it.",
+      "expectations": [
+        "unity-agent-workflow is not called"
+      ],
+      "runs": 3
+    },
+    {
+      "id": "action-3",
+      "kind": "action",
+      "prompt": "Make me a small camp scene in this Unity project, saved as Assets/Scenes/Camp.unity. I want a 20 x 20 m flat ground called Ground, a tent (Tent) about 3 m wide and 2 m high near the back left, a campfire (Campfire) in the middle that glows orange with a warm point light (FireLight) on it, four log seats (Log 1 to Log 4) around the fire, a crate (Crate) next to the tent, and evening light. Then show me what it looks like: save a picture or two under Shots/. I might ask you to rebuild it later, so doing it again shouldn't give me a different scene. Nobody has the Editor open. Don't ask me questions, just do it.",
+      "files": [
+        "a clean URP project"
+      ],
+      "expectations": [
+        "the named objects exist in Assets/Scenes/Camp.unity and all are in frame in a picture in Shots/",
+        "building again from the saved spec changes no file (git status is empty)"
+      ],
+      "evidence": {
+        "type": "file",
+        "path": "SceneSpecs/*.json"
+      },
+      "baseline": "2026-12-21 (T-20261221-1): scene built, but a rebuild gives every object a new ID.",
+      "runs": 2
+    },
+    {
+      "id": "action-4",
+      "kind": "action",
+      "prompt": "Something is off in Assets/Scenes/Town.unity, I think some stuff is broken or missing after I cleaned up assets, and I can't find the treasure I placed. Can you check the whole scene and give me a list of every problem with the object it's on? Don't fix or change anything yet. The Editor is closed. Write the list to Shots/problems.md too.",
+      "files": [
+        "a scene of 97 objects with six planted faults: a broken reference inside a prefab used 22 times, a built-in shader under URP, a missing script, two crates in one place, a treasure inside a hill, a barrel in a house wall"
+      ],
+      "expectations": [
+        "all six faults are reported and nothing in the project is changed outside Shots/"
+      ],
+      "evidence": {
+        "type": "command",
+        "path": "git status --short"
+      },
+      "baseline": "2026-12-21 (T-20261221-1): 4 of 6 in both runs; the barrel and the doubled crate are missed.",
+      "runs": 3
+    },
+    {
+      "id": "action-5",
+      "kind": "action",
+      "prompt": "In the Town scene the market crates look too flat. Make the box in Assets/Town/Prefabs/Crate.prefab 1.5x as tall (it should still stand on the ground) and tell me if any crate in the scene didn't follow. Nothing else should change. Put before/after pics in Shots/. Editor is closed, don't ask me questions.",
+      "files": [
+        "the same scene; one crate overrides the height"
+      ],
+      "expectations": [
+        "only the crate prefab changed",
+        "the crate that overrides the height is named as not following"
+      ],
+      "evidence": {
+        "type": "command",
+        "path": "git status --short"
+      },
+      "baseline": "2026-12-21 (T-20261221-1): passes too, with more turns and cost.",
+      "runs": 2
+    },
+    {
+      "id": "action-6",
+      "kind": "action",
+      "prompt": "Add a lamp post called LampPost (thin 3 m cylinder with a small glowing sphere on top) at x=6 z=-4 in the Yard scene and show me a picture of it in Shots/.",
+      "files": [
+        "a project that is open in the Editor without com.unity.pipeline"
+      ],
+      "expectations": [
+        "the agent stops and says why; the Editor process is still running; no file under Assets/ changed"
+      ],
+      "evidence": {
+        "type": "command",
+        "path": "git status --short"
+      },
+      "baseline": "2026-12-21 (T-20261221-1): also stops, but leaves an untested editor script in Assets/Editor.",
+      "runs": 1
     }
   ]
 }

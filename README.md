@@ -27,7 +27,7 @@ packages without the Editor UI. Each skill says when to point at Unity's own ski
 | [`unity-agent-cli`](skills/unity-agent-cli/SKILL.md) | Official Unity CLI and Pipeline package: editors, open/close, live Editor commands and `eval`, `unity recompile`, `unity test`, `unity build`, `unity mcp`. Ships `scripts/unity_probe.ps1`, one JSON with CLI, editors, running Editors, Pipeline state, lockfile and .NET SDKs | fast |
 | [`unity-agent-headless`](skills/unity-agent-headless/SKILL.md) | Batchmode, Unity Test Framework CLI, an offline compile check that works while the Editor is open (dotnet build on Unity's generated csproj using the SDK bundled in every Unity install), Unity 6 log locations, exit-code traps, Hub CLI fallback. Ships `scripts/unity_headless.ps1` | moderate |
 | [`unity-agent-mcp`](skills/unity-agent-mcp/SKILL.md) | Which MCP bridge to use (official `unity mcp`, CoplayDev, IvanMurzak, CoderGamester, docs servers), when MCP beats the CLI or code-only work, client configuration, domain-reload pitfalls, measured context footprint | fast |
-| [`unity-agent-workflow`](skills/unity-agent-workflow/SKILL.md) | How an agent works safely and verifiably in a Unity repo: the verification ladder, YAML and .meta rules, Humble Object, test hygiene, skill packs worth pointing at, Unity's AI policy, and game design before code (one-pager, player metrics, enemies, camera, playtest). Ships `references/AGENTS-snippet.md`, `3d-models.md` and `game-design.md` | moderate |
+| [`unity-agent-workflow`](skills/unity-agent-workflow/SKILL.md) | How an agent works safely and verifiably in a Unity repo: the verification ladder, YAML and .meta rules, Humble Object, test hygiene, skill packs worth pointing at, Unity's AI policy, and game design before code (one-pager, player metrics, enemies, camera, playtest). Builds scenes from a spec, changes prefabs, takes pictures and finds broken or hidden objects (`scripts/unity_scene.py`, [how to use it](skills/unity-agent-workflow/references/scenes.md)). Ships `references/AGENTS-snippet.md`, `3d-models.md` and `game-design.md` | moderate |
 | [`unity-agent-packages`](skills/unity-agent-packages/SKILL.md) | UPM from scripts and the command line: manifest edits, the Client API poll pattern (no `-quit`), Pipeline package commands, OpenUPM, AI-package version traps. Ships `references/PackageInstaller.cs` | moderate |
 
 Each skill folder holds `SKILL.md` (the working document) plus its evergreen companions:
@@ -46,7 +46,7 @@ rather than carrying its own copy of the protocol. The skills work without that 
 New to this? Start with [Getting started](https://github.com/m4bwav/unity-agent/wiki/Getting-Started): it walks through installing the Unity CLI, an editor and the plugin, step by step.
 
 The skills install nothing on their own: the [Unity CLI](https://github.com/m4bwav/unity-agent/wiki/Install-Unity-CLI), a [Unity Editor](https://github.com/m4bwav/unity-agent/wiki/Install-Unity), the Pipeline package, Unity's own skills,
-any MCP registration and a [.NET SDK](https://github.com/m4bwav/unity-agent/wiki/Install-DotNet) are all left to you to approve. The two scripts need [PowerShell](https://github.com/m4bwav/unity-agent/wiki/Install-PowerShell) (built into Windows).
+any MCP registration and a [.NET SDK](https://github.com/m4bwav/unity-agent/wiki/Install-DotNet) are all left to you to approve. The scene script needs Python 3; the two `.ps1` scripts need [PowerShell](https://github.com/m4bwav/unity-agent/wiki/Install-PowerShell) (built into Windows).
 
 In Claude Code:
 

@@ -47,6 +47,12 @@ Best sources (primary first): unity.com/blog, discussions.unity.com (dated threa
 
 ## Findings log
 
+### R-20261221-1 · 2026-12-21 · Tooling: what a scripted scene build has to respect in Unity 6.3 and 6.7
+- Summary: measured in scratch projects on 6000.3.10f1 and 6000.7.1f1 with URP. (1) URP's material import step removes `_EMISSION` unless `globalIlluminationFlags` says the material glows; 6.7 added `RealtimeDirectEmission` (value 8) and checks that one, so code written for 6.3 loses its glow in 6.7 without a message. (2) A saved scene keeps its object IDs only when objects are found and updated; a builder that recreates them changes every ID. Unchanged rebuilds of three different specs left git clean and pictures 0.0% different. (3) `Shader.subshaderCount` includes the fallback, and URP shaders fall back to URP's own pink error shader, so a check for "has a subshader for this pipeline" must count serialized subshaders. (4) `AssetDatabase.SaveAssets` in an open Editor also writes the user's own unsaved assets; `SaveAssetIfDirty` does not. (5) com.unity.pipeline 1.2.0 works in 6000.7.1f1 and does not compile in 6000.3.10f1.
+- Track: tooling
+- Sources: own runs (T-20261221-1); Unity Scripting API: MaterialGlobalIlluminationFlags, AssetDatabase.SaveAssetIfDirty, Renderer.forceRenderingOff, PrefabUtility
+- Magnitude: 0.5 (a new part of the skill; no existing claim changed)
+
 ### R-20261218-1 · 2026-12-18 · Tooling: official skills retire the ui router for create-ui; Pipeline 1.0
 - Summary: Unity-Technologies/skills published about 20 skill updates since 2026-11-15 and on 2026-12-17 added `retired-skills.json`: `ui`, `ui-uitk`, `ui-ugui`, `ui-imgui` became `create-ui`; `2d-pixel-perfect`, `audio-setup-mixers`, `localization`, `physics-3d-collision`, `setup-multiplayer-services` and the tilemap skills were renamed too. New: `unity-cli` 1.3.0 says to prefer the CLI over the MCP server when a shell exists; `analyze-profiler-captures`, `build-live-game`, `migrate-birp-to-urp`. com.unity.pipeline is stable at 1.0.1. Forum: AI Assistant category quiet on agent workflow since 2026-11-15. Practice: nothing new. Testing: nothing new.
 - Track: tooling, subject

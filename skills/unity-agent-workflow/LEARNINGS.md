@@ -29,3 +29,19 @@ Write an entry the moment a real signal happens: a user correction, the same err
 - Evidence: T-20261023-1 (init listed only `unity-agent:unity-agent-*`; the baseline arm listed none)
 - Scope: global
 - Status: active · helpful 1 · harmful 0 · last_confirmed 2026-10-23
+
+### L-004 · 2026-12-21 · `scene-tests-need-parented-and-nested-cases`: a scene builder that passes on flat scenes fails on parented ones
+- Trigger: the first version of unity_scene.py passed every check on scenes whose objects were siblings. A separate review with its own scenes then found 15 defects, the worst being that an object with a child was measured together with the child, so each rebuild made the parent smaller.
+- Hypothesis: the author's fixtures share the author's assumptions; sizes, materials and overrides only go wrong once objects are parented, nested in prefabs, or set by a variant.
+- Rule: test scene and prefab code on a child resting on its parent, a prefab in a prefab, a variant, two objects with one name, a scene that is a single prefab, and a project in the other render pipeline. Have someone who did not write it choose the cases.
+- Evidence: T-20261221-1; scripts/UnityAgentScene.cs (`Own`, `ReportInstances`, `Units`)
+- Scope: global
+- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-21
+
+### L-005 · 2026-12-21 · `reading-yaml-misses-spatial-faults`: reading a scene file finds broken references, not objects in the wrong place
+- Trigger: asked to list every fault in a scene of 97 objects, the skill without the scene script found 4 of 6 in both runs. It read the YAML and missed the barrel in a wall and two crates in one spot; one run stated there were no duplicates.
+- Hypothesis: positions in the file are relative to parents and say nothing about size, so an overlap has to be computed from world bounds or seen in a picture.
+- Rule: for "what is wrong in this scene" run `unity_scene.py inspect`, and read the "worth a look" list line by line. On a scene of about ten objects reading the file is just as good.
+- Evidence: T-20261221-1 (action-4)
+- Scope: skill
+- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-21
