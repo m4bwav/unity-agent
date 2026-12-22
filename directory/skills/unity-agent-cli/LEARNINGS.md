@@ -106,6 +106,7 @@ Write an entry the moment a real signal happens: a user correction, the same err
 
 ### L-013 · 2026-12-19 · `pipeline-101-playmode-via-eval`: Pipeline 1.0.1 `editor.playmode start` hangs a background Editor; enter Play Mode through eval
 - Trigger: 2026-12-19, Unity 6000.7.1f1 game project with com.unity.pipeline 1.0.1, Editor in the background: `unity command editor.playmode start` left the Pipeline server "unreachable" and Play Mode never started (twice, in an earlier session); `capture game_view --output-path Snapshots~/x.png` wrote to `<project>/Snapshots~/`, not `Assets/Snapshots~/`.
+- Hypothesis: entering Play Mode reloads the domain, which ends the connection before the command has answered; `delayCall` lets the command finish first.
 - Rule: queue the call: `unity command script eval --code 'UnityEditor.EditorApplication.delayCall += () => UnityEditor.EditorApplication.EnterPlaymode(); return "queued";'`. The eval times out because the domain reload drops the connection, so ignore that, then poll `unity command editor status` until `playMode: playing`. In a background Editor the player loop stays at frame 2 until `Application.runInBackground = true`. Pass `--output-path` as an absolute path; a relative one resolves from the project root.
 - Evidence: Play Mode reached in about 30 s, and frameCount went from 2 to 9595 after runInBackground; a private game project's snapshot script fix passed 16 scenario runs.
 - Scope: global (com.unity.pipeline 1.0.1); retire if a later `editor.playmode start` works against a background Editor.

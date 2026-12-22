@@ -42,7 +42,7 @@
     },
     {
       "id": "action-1",
-      "kind": "action",
+      "kind": "action", "holdout": true,
       "prompt": "Which Unity MCP servers could work for this project, and which ones are ruled out? Check the actual project path and Unity version before answering.",
       "expectations": [
         "the skill read ProjectSettings/ProjectVersion.txt or ran the probe / `unity pipeline list` before recommending, proven by the tool call"
