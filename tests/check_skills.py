@@ -6,6 +6,7 @@ Exits 1 and prints every problem when a check fails; prints one summary line whe
 import json
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -132,13 +133,22 @@ def check_links_and_text():
             problems.append(f"{rel(f)}: AI attribution {a.group(0)!r}")
 
 
+def check_directory_copy():
+    """directory/ is built from skills/. It once stood behind them for weeks, because nothing compared the two."""
+    done = subprocess.run([sys.executable, os.path.join(ROOT, "dev", "build_directory.py"), "--check"],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    if done.returncode:
+        problems.extend(line for line in done.stdout.splitlines() if line.strip())
+
+
 if __name__ == "__main__":
     names = check_skills()
     check_json()
     check_links_and_text()
+    check_directory_copy()
     if problems:
         print(f"{len(problems)} problem(s):")
         for p in problems:
             print(" - " + p)
         sys.exit(1)
-    print(f"ok: {len(names)} skills, companions, manifests, links and text guards")
+    print(f"ok: {len(names)} skills, companions, manifests, links, text guards and the directory/ copy")

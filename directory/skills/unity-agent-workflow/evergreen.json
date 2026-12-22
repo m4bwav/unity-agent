@@ -13,16 +13,16 @@
   "source": null,
   "topic": "how AI coding agents work safely in Unity projects: verification ladder, YAML and .meta rules, Humble Object testing, agent skill packs for Unity, Unity's AI policies and agent roadmap",
   "tier": "moderate",
-  "interval_days": 17.5,
-  "last_checked": "2026-11-15",
-  "next_due": "2026-12-05",
+  "interval_days": 14,
+  "last_checked": "2026-12-18",
+  "next_due": "2027-01-01",
   "verify_at_use": false,
   "volatile_claims": [],
   "contradiction": null,
   "events": [],
   "streak": {
-    "quiet": 1,
-    "pinned_min": 0,
+    "quiet": 0,
+    "pinned_min": 1,
     "pinned_max": 0,
     "vau_quiet": 0
   },
@@ -50,21 +50,27 @@
       "m": 0.0,
       "interval_after": 17.5,
       "note": "quiet; no Unity 6.x release since 11-03; cost: searches ~3 · fetches ~1 · tool calls ~6"
+    },
+    {
+      "date": "2026-12-18",
+      "m": 0.4,
+      "interval_after": 14,
+      "note": "official skills retire ui router for create-ui; cost: searches 0 · fetches 1 · tool calls 2 (shared research)"
     }
   ],
   "counts": {
-    "learnings": 3,
-    "changes": 6,
-    "research": 10,
-    "tests": 3
+    "learnings": 5,
+    "changes": 7,
+    "research": 12,
+    "tests": 4
   },
   "consolidate_every": 25,
   "tests": {
-    "last_run": "2026-10-23T16:00",
-    "harness": "headless claude -p 2.1.281, --setting-sources project, 3 runs per case",
-    "env": "dev-machine",
-    "cases": 9,
-    "passed": 9,
+    "last_run": "2026-12-21T18:21",
+    "harness": "headless claude -p, --setting-sources project, 1-3 runs per case, 1.2.25 as baseline",
+    "env": "windows",
+    "cases": 16,
+    "passed": 16,
     "failed": 0,
     "failing": [],
     "last_failure": null,

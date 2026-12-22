@@ -60,6 +60,20 @@ Best sources (primary first): unity.com/blog, docs.unity3d.com package manuals (
 
 Newest first. One entry per material finding; a quiet refresh gets one entry saying so. `Track` is subject, tooling, practice, or testing.
 
+### R-20261218-1 · 2026-12-18 · Subject: com.unity.pipeline 1.0 stable
+- Summary: 0.10.0-exp.1 (2026-11-03), 1.0.0-pre.1 (2026-11-10), 1.0.0 (2026-11-11, "First stable release", no longer pre-release), 1.0.1 (2026-11-20, set_auto_tick fix), 1.1.0 (2026-12-10), 1.2.0 (2026-12-18, latest; no longer migrates 0.x settings, upgrade via 1.0/1.1). Unity 6000.0+. 1.0.0-pre.1: old flat names no longer redirect, `capture screenshot` and `script eval_file` removed, failures via exit code (batch timeout 14, cancelled `test status` 130), camelCase test replies, `test run` defaults to EditMode. 1.0.0: `script eval` returns its value bare, failure exit 6, no `success` field; 0.10 kebab-case parameters enforced, old spellings INVALID_COMMAND_ARGS. No MCP-specific change in the changelog. Neither source states a minimum CLI version; Unity CLI 1.0.0 prints tables unless `--format json` (sibling unity-agent-packages R-20261218-1).  Forum: no staff post found beyond the changelog. Tooling, practice, testing: nothing new in this pass.
+- Track: subject
+- Sources: https://docs.unity3d.com/Packages/com.unity.pipeline@1.0/changelog/CHANGELOG.html, https://packages.unity.com/com.unity.pipeline
+- Magnitude: 0.6
+- Applied: C-20261218-1
+
+### R-20261214-1 · 2026-12-14 · Practice: check for a running player before building into its folder
+- summary: a solo developer who built a Unity game with an agent driving builds from the command line reports that the agent checks for a running copy of the game before each build, after it once built into the folder he was playing from. Measured on Windows with a stand-in executable started from a scratch folder: while it ran, writing into it, deleting it and copying a new file over it all failed with access denied (PermissionError, winerror 5 on delete), and renaming it succeeded. So a build into a folder whose player is running can fail part-way on Windows. Adopted as one line under Tests and builds: look for the process by output path, build into the agent's own folder, ask the user to close a copy the agent did not start. Not run with `unity build` itself: Unity's own error text for the locked file is not recorded here.
+- track: practice
+- sources: https://www.reddit.com/r/aigamedev/comments/1yg4ovc/i_built_a_coastal_sandbox_game_with_claude_code/
+- magnitude: 0.1
+- applied: C-20261214-1
+
 ### R-20261025-1 · 2026-10-25 · Subject: pixel-art texture import (books and the Unity scripting reference)
 - summary: The pixel-art books read for the book-learnings build (Azzi, *Pixel Logic*, p. 21: resize by whole numbers only and never mix pixel ratios; Dawe and Humphries, *Make Your Own Pixel Art*, ch. 4) back the import example's point filter and no mipmaps, and add two items: compression off (block compression changes palette colours) and one pixels-per-unit value with integer camera scale. The key name comes from the Unity scripting reference: `TextureImporter.textureCompression`, type `TextureImporterCompression` with values `Uncompressed`, `Compressed`, `CompressedHQ`, `CompressedLQ` (docs.unity3d.com, read 2026-10-25). Not run live: send it with `--dry_run true` first and check `unknown` (L-010).
 - track: subject
@@ -206,3 +220,10 @@ Newest first. One entry per material finding; a quiet refresh gets one entry say
 - Sources: https://unity.com/blog/meet-the-unity-cli, https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.18/manual/integration/unity-mcp-get-started.html, https://unity.com/blog/unite-seoul-keynote-2026-recap, https://docs.unity.com/en-us/hub/use-hub-cli
 - Magnitude: n/a (initial)
 - Applied: C-20260906-1
+
+### R-20261217-1 · 2026-12-17 · UnityBench-Mini3D: LLM agents for 3D game development in Unity
+- Summary: 77 project-level Unity tasks by skill category; correctness depends on engine APIs, serialized scene state and runtime, not source alone. Supports unity-agent's run-the-player checks over code-only review; candidate eval source.
+- Track: subject
+- Sources: https://arxiv.org/abs/2610.35980
+- Magnitude: minor
+- Applied: none (note from the institutions backfill, technique-harvest candidates/inst-2026-backfill-keepers.json)
