@@ -4,6 +4,29 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261221-1 · 2026-12-21 · Scenes: build, change, picture and inspect them with unity_scene.py (1.3.0)
+- because: T-20261221-1, R-20261221-1, L-004, L-005
+- files: scripts/unity_scene.py and scripts/UnityAgentScene.cs (new), references/scenes.md (new), SKILL.md (description; Step 3 links the page), evals/evals.json (trigger-5, trigger-6, decoy-5, decoy-6, action-3 to action-6), tests/test_unity_scene.py (repo root)
+
+The skill said to write an editor script for scene work and left the rest to the agent. The script now does it through the Editor API: a JSON spec becomes a scene and stays the same scene when built again, a prefab or material edit reports which copies follow, pictures say which objects can be seen in them, and an inspection finds broken, hidden, doubled and overlapping objects. It uses batch mode or the open Editor, and stops when the open Editor cannot be used safely.
+
+### C-20261218-1 · 2026-12-18 · Official skill list: create-ui replaces the ui router
+- because: R-20261218-1
+- files: SKILL.md (tooling bullets, Unity-Technologies/skills), RESEARCH.md
+- Names `create-ui` and the retired-skills map in place of the `ui` router skills; skill count brought to about 40.
+
+### C-20261212-2 · 2026-12-12 · references/entities.md: quiet Entities bugs and a live check (1.2.25)
+- because: book harvest (Daniel Buckley and Pablo Farias, Unity 6 ECS Fundamentals, ch. 2-6)
+- files: references/entities.md (new), SKILL.md (DOTS rule links it)
+
+The DOTS rule steered agents away from Entities but said nothing for projects already on it. The new page lists six bugs that compile and fail quietly (discarded transform results, component copies, NaN from normalize, singleton throws, Random seed 0, one-shot spawners), the rendering package, and a three-point live check after a Baker or system change.
+
+### C-20261212-1 · 2026-12-12 · perf_ab.py: alternating A/B timing with a cool-down gate and noise floor
+- because: R-20261212-1 (technique harvest rd-coastal-sandbox)
+- files: scripts/perf_ab.py (new), references/performance.md (Procedure step 5), tests/test_perf_ab.py (repo root)
+
+Two builds are compared by alternating runs after a GPU temperature gate; a win needs a gap larger than the drift-corrected A-vs-A spread.
+
 ### C-20261121-1 · 2026-11-21 · Capture rounds and view stamps
 - because: technique harvest, a public r/ClaudeGameDev write-up of a Unity 6 planet renderer driven by Claude Code (render-judged changes, a location line on every screenshot, agent-written motion tools, floating origin with TAA)
 - files: SKILL.md Step 2 (after the state-dump recipe); references/capture-round.md (new)

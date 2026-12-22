@@ -13,6 +13,7 @@ Read [README.md](README.md) first. The five skills live under [skills/](skills/)
 - The skills install nothing on their own: the Unity CLI, the Pipeline package, Unity's own skills, MCP registrations and SDKs are the user's to approve.
 - Run `python tests/check_skills.py` from the repository root before committing (structure, companions, manifests, links, and the two public-safety guards). CI runs it on Linux and Windows and smoke-tests both PowerShell scripts on a runner with no Unity installed (`tests/check_scripts.ps1`).
 - This is a public repository. Nothing in it names a person other than the author credit, a machine, an absolute path on someone's machine, a private project, or a credential. A lesson learned on a particular machine or project is generalised here ("the development machine", "a Unity 6 game project"); the specifics belong in the owner's private notes, never in a commit.
+- After a change under `skills/`, to `README.md` or to the version, run `python dev/build_directory.py`: `directory/` is a built copy, and `tests/check_skills.py` fails while it is behind.
 - Versions: when a packaged file changes, bump `.claude-plugin/plugin.json` and tag `vX.Y.Z`; the release workflow checks the tag against the manifest, runs the checks, zips `skills/` and publishes a GitHub release.
 - No AI attribution anywhere: no Co-Authored-By trailers, no "generated with" lines in commits, pull requests or files.
 

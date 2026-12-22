@@ -103,3 +103,18 @@ Write an entry the moment a real signal happens: a user correction, the same err
 - Evidence: the 2026-10-18 upgrade session on a private game project; `unity status` listed no instance 8 s after the eval. Same upgrade: 0.7's removal of `get_console_logs` is replaced by `console --level error --tail N`, result in `entries[].message`.
 - Scope: global (com.unity.pipeline 0.8.0-exp.1)
 - Status: active · helpful 1 · harmful 0 · last_confirmed 2026-10-18
+
+### L-013 · 2026-12-19 · `pipeline-101-playmode-via-eval`: Pipeline 1.0.1 `editor.playmode start` hangs a background Editor; enter Play Mode through eval
+- Trigger: 2026-12-19, Unity 6000.7.1f1 game project with com.unity.pipeline 1.0.1, Editor in the background: `unity command editor.playmode start` left the Pipeline server "unreachable" and Play Mode never started (twice, in an earlier session); `capture game_view --output-path Snapshots~/x.png` wrote to `<project>/Snapshots~/`, not `Assets/Snapshots~/`.
+- Rule: queue the call: `unity command script eval --code 'UnityEditor.EditorApplication.delayCall += () => UnityEditor.EditorApplication.EnterPlaymode(); return "queued";'`. The eval times out because the domain reload drops the connection, so ignore that, then poll `unity command editor status` until `playMode: playing`. In a background Editor the player loop stays at frame 2 until `Application.runInBackground = true`. Pass `--output-path` as an absolute path; a relative one resolves from the project root.
+- Evidence: Play Mode reached in about 30 s, and frameCount went from 2 to 9595 after runInBackground; a private game project's snapshot script fix passed 16 scenario runs.
+- Scope: global (com.unity.pipeline 1.0.1); retire if a later `editor.playmode start` works against a background Editor.
+- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-19
+
+### L-014 · 2026-12-21 · `pipeline-12-does-not-compile-in-63`: `unity projects create` can add a Pipeline package its own editor cannot compile
+- Trigger: `unity projects create` with editor 6000.3.10f1 wrote `com.unity.pipeline` 1.2.0 into the manifest. The project then failed to compile: `RuntimeHitTest.cs` CS1061, `PanelSettings` has no `renderMode`. The same version compiles and answers in 6000.7.1f1.
+- Hypothesis: the CLI adds the newest Pipeline version without checking the editor's API level.
+- Rule: after creating a project on an older Unity 6 editor, read the first compile. If the only errors are in `com.unity.pipeline`, remove the package or pin an earlier version (with the user's agreement in an existing project) before looking for faults in your own code.
+- Evidence: a scratch project, 2026-12-21
+- Scope: global
+- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-21

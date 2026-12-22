@@ -13,16 +13,16 @@
   "source": null,
   "topic": "Unity Editor batchmode and Test Framework command line, offline C# compile checks with dotnet against Unity-generated csproj and the Unity-bundled .NET SDK, Unity 6 log locations and exit-code traps, Unity Hub headless CLI",
   "tier": "moderate",
-  "interval_days": 20.0,
-  "last_checked": "2026-11-20",
-  "next_due": "2026-12-12",
+  "interval_days": 14,
+  "last_checked": "2026-12-18",
+  "next_due": "2027-01-03",
   "verify_at_use": false,
   "volatile_claims": [],
   "contradiction": null,
   "events": [],
   "streak": {
     "quiet": 0,
-    "pinned_min": 0,
+    "pinned_min": 1,
     "pinned_max": 0,
     "vau_quiet": 0
   },
@@ -50,12 +50,18 @@
       "m": 0.2,
       "interval_after": 20.0,
       "note": "pointed to official unity test CLI; Unity 7 a9 notes held; cost: searches 5 · fetches 3 · tool calls 10"
+    },
+    {
+      "date": "2026-12-18",
+      "m": 0.3,
+      "interval_after": 14,
+      "note": "Pipeline 1.0 test run defaults; cost: searches 0 · fetches 0 · tool calls 1 (shared research)"
     }
   ],
   "counts": {
     "learnings": 4,
     "changes": 2,
-    "research": 6,
+    "research": 7,
     "tests": 2
   },
   "consolidate_every": 25,

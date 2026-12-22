@@ -14,7 +14,7 @@
   "topic": "the official Unity CLI (unity binary, beta) and com.unity.pipeline package: commands, exit codes, MCP mode, editor install, and how agents drive a running Unity Editor",
   "tier": "fast",
   "interval_days": 3,
-  "last_checked": "2026-11-06",
+  "last_checked": "2026-12-18",
   "next_due": null,
   "verify_at_use": true,
   "volatile_claims": [
@@ -35,7 +35,7 @@
   "events": [],
   "streak": {
     "quiet": 0,
-    "pinned_min": 0,
+    "pinned_min": 1,
     "pinned_max": 0,
     "vau_quiet": 0
   },
@@ -81,12 +81,18 @@
       "m": 0.1,
       "interval_after": null,
       "note": "use-time claims pass: CLI beta.17 from its changelog; play-mode proof words still in `unity skill show` of beta.13, not run. cost: searches 0, fetches 4"
+    },
+    {
+      "date": "2026-12-18",
+      "m": 0.6,
+      "interval_after": null,
+      "note": "Pipeline 1.0 stable (2026-11-11), 1.2.0 latest; reply/exit-code changes; cost: searches 0 · fetches 2 · tool calls 8"
     }
   ],
   "counts": {
-    "learnings": 11,
-    "changes": 4,
-    "research": 11,
+    "learnings": 14,
+    "changes": 5,
+    "research": 12,
     "tests": 4
   },
   "consolidate_every": 25,
