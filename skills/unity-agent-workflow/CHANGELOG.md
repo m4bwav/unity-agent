@@ -15,6 +15,10 @@ The skill said to write an editor script for scene work and left the rest to the
 - files: SKILL.md (tooling bullets, Unity-Technologies/skills), RESEARCH.md
 - Names `create-ui` and the retired-skills map in place of the `ui` router skills; skill count brought to about 40.
 
+### C-20261214-1 · 2026-12-14 · references/pixel-camera.md: pixel-art icons in the UI keep the world's scale (1.3.0)
+- because: R-20261214-1 (https://www.reddit.com/r/ClaudeGameDev/comments/1yj8lh0/)
+- files: references/pixel-camera.md (intro, recipe 2 step 4, new section 4), SKILL.md (Step 3, pixel art pointer)
+
 ### C-20261212-2 · 2026-12-12 · references/entities.md: quiet Entities bugs and a live check (1.2.25)
 - because: book harvest (Daniel Buckley and Pablo Farias, Unity 6 ECS Fundamentals, ch. 2-6)
 - files: references/entities.md (new), SKILL.md (DOTS rule links it)
