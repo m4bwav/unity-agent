@@ -71,7 +71,8 @@ lists every ScriptableObject field that game code writes, judged for the project
 | `UNLOAD` | a build scene does not reference an asset with such values | keep a reference to it, or the run somewhere else |
 
 It reads text, not types, so a line is a question, not a verdict. On six projects judged by hand first it found 41 of 44
-such fields. The first three rounds also gave wrong `STALE` lines; their causes are fixed, and the last round had none.
+such fields. The first three rounds also gave wrong `STALE` lines; their causes are fixed. The last round, on a project
+where nothing goes stale, gave none.
 
 ## Static fields and events
 
