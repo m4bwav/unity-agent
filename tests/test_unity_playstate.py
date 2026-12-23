@@ -335,6 +335,73 @@ public class Bag : ScriptableObject
         self.assertEqual(self.states(), {"RuntimeSet.Items": "STALE"})
         self.assertEqual(self.data["fields"][0]["assets"], ["Assets/Data/EnemySet.asset"])
 
+    def test_members_that_join_and_leave_by_themselves(self):
+        own = "public class Signal : ScriptableObject { public List<Ear> ears = new List<Ear>(); public void Register(Ear e) { if (!ears.Contains(e)) ears.Add(e); } " \
+              "public void DeRegister(Ear e) { ears.Remove(e); } }"
+        ear = "public class Ear : MonoBehaviour { public Signal signal; void OnEnable () { signal.Register (this); } void %s () { signal.DeRegister (%s); } }"
+        self.cs("Signal", own)
+        for method, item, state in (("OnDisable", "this", "SCENE"), ("OnDestroy", "this", "SCENE"), ("Mute", "this", "STALE"), ("OnDisable", "other", "STALE")):
+            self.cs("Ear", ear % (method, item), asset=False)
+            self.assertEqual(self.states(), {"Signal.ears": state}, (method, item))
+        self.cs("Ear", ear % ("OnDisable", "this"), asset=False)
+        self.cs("Spy", "public class Spy : MonoBehaviour { public Signal signal; public Ear ear; void Start() { signal.Register(ear); } }", asset=False)
+        self.assertEqual(self.states(), {"Signal.ears": "STALE"})     # one that stays is enough
+
+    def test_members_of_a_generic_set_and_of_a_bare_list(self):
+        self.cs("RuntimeSet", "public abstract class RuntimeSet<T> : ScriptableObject { public List<T> Items = new List<T>(); public void Add(T t) { Items.Add(t); } "
+                              "public void Remove(T t) { if (Items.Contains(t)) Items.Remove(t); } }", asset=False)
+        self.cs("ThingSet", "public class ThingSet : RuntimeSet<Thing> { }")
+        self.cs("Thing", "public class Thing : MonoBehaviour { public ThingSet set; void OnEnable() { set.Add(this); } void OnDisable() { set.Remove(this); } }", asset=False)
+        self.cs("Bag", "public class Bag : ScriptableObject { public List<GameObject> all = new List<GameObject>(); }")
+        self.cs("Coin", "public class Coin : MonoBehaviour { public Bag bag; void Start() { bag.all.Add(gameObject); } void OnDestroy() { bag.all.Remove(gameObject); } }", asset=False)
+        self.assertEqual(self.states(), {"RuntimeSet.Items": "SCENE", "Bag.all": "SCENE"})
+        self.file("Assets/Menu.unity", "Scene\n")
+        self.file("Assets/Level.unity", "Scene\n", ["ThingSet.asset", "Bag.asset"])
+        self.file("ProjectSettings/EditorBuildSettings.asset", "".join(f"  - enabled: 1\n    path: Assets/{s}.unity\n" for s in ("Menu", "Level")))
+        self.states()
+        self.assertEqual(self.data["scenes"], {})                     # nothing is lost when a set without members is unloaded
+
+    def test_a_start_that_repeats_the_value_is_no_reset(self):
+        self.cs("Flag", "public class Flag : ScriptableObject { public bool on; }")
+        door = "public class Door : MonoBehaviour { public Flag flag; bool open; void Start() { %s } void Open() { open = true; flag.on = open; } void OnMouseDown() { Open(); } }"
+        for start, state in (("open = flag.on; if (open) { Open(); }", "STALE"), ("if (flag.on) Open();", "STALE"), ("Open();", "SCENE"),
+                             ("if (!flag.on) flag.on = true;", "STALE"), ("flag.on = false; if (flag.on) Open();", "SCENE")):
+            self.cs("Door", door % start, asset=False)
+            self.assertEqual(self.states(), {"Flag.on": state}, start)
+
+    def test_copies_made_through_an_interface(self):
+        self.file("Assets/Game/IPower.cs", "public interface IPower : IThing { void Go(); }\npublic interface IThing { }\n")
+        self.cs("Power", "public abstract class Power : ScriptableObject { protected int last; }", asset=False)
+        self.cs("Boost", "public class Boost : Power, IPower { public void Go() { last = 3; } }")
+        self.cs("User", "public class User : MonoBehaviour { public ScriptableObject power; IPower mine; void Awake() { mine = Instantiate(power) as IPower; } void Update() { mine.Go(); } }", asset=False)
+        self.assertEqual(self.states(), {"Power.last": "COPIED"})
+        self.cs("Dash", "public class Dash : Power { public void Go() { last = 4; } }")
+        self.assertEqual(self.states(), {"Power.last": "STALE"})      # nobody copies this one
+        (self.root / "Assets/Game/Dash.cs").unlink()
+        self.cs("Gun", "public class Gun : MonoBehaviour, IPower { public void Go() { } }", asset=False)
+        self.assertEqual(self.states(), {"Power.last": "STALE"})      # a component can be an IPower as well
+
+    def test_the_awake_of_an_asset_is_no_reset(self):
+        self.setting(0, 0)
+        self.cs("User", "public class User : MonoBehaviour { public Score s; void Update() { s.points++; } }", asset=False)
+        for method, state in (("Awake", "STALE"), ("OnDestroy", "STALE"), ("OnEnable", "FRESH"), ("OnDisable", "FRESH")):
+            self.cs("Score", "public class Score : ScriptableObject { public int points; void %s() { points = 0; } }" % method)
+            self.assertEqual(self.states(), {"Score.points": state}, method)
+
+    def test_a_class_in_two_files(self):
+        self.setting(0, 0)
+        self.cs("Score", "public partial class Score : ScriptableObject { public int points; }")
+        self.cs("Score.Reset", "public partial class Score { void OnEnable() { points = 0; } }", asset=False)
+        self.cs("User", "public class User : MonoBehaviour { public Score s; void Update() { s.points++; } }", asset=False)
+        self.assertEqual(self.states(), {"Score.points": "FRESH"})
+
+    def test_a_script_in_utf_16(self):
+        self.cs("Score", "public class Score : ScriptableObject { public int points; public void Up() { points++; } }")
+        for encoding in ("utf-16", "utf-8-sig"):
+            f = self.root / "Assets/Game/Score.cs"
+            f.write_bytes(ps.read(f).encode(encoding))
+            self.assertEqual(self.states(), {"Score.points": "STALE"}, encoding)
+
     def test_two_classes_of_one_name_are_kept_apart(self):
         clean = "namespace A { public class Run : ScriptableObject { [NonSerialized] int n; public void Hit() { n++; } %s } }"
         start = "[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void New() { foreach (var r in all) r.n = 0; }"

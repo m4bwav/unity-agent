@@ -8,7 +8,8 @@ Reads the C# and the asset files as text; starts no Unity and changes nothing. F
 class that runtime code writes it says who resets it, judged for the project's own Play setting:
 
   STALE  nothing resets it: the next Play finds the value of the last one
-  SCENE  a scene object resets it when it starts or ends: right for a run that lasts one scene, wrong for a longer one
+  SCENE  a scene object resets it when it starts or ends: right for a run that lasts one scene, wrong for a longer one;
+         also a list whose members take themselves out as their scene ends (a runtime set, the listeners of an event asset)
   COPIED the project makes copies of such assets: fine as long as the game changes only the copies
   FRESH  reset when a session starts (shown with --all)
 
@@ -31,13 +32,15 @@ SKIP = {"tests", "test", "library", "temp", "obj", "logs", "node_modules"}
 ROOTS = {"ScriptableObject", "SerializedScriptableObject"}
 ASSET = {"OnEnable", "Awake", "OnDisable", "OnDestroy", "OnAfterDeserialize", "OnBeforeSerialize"}
 EDITOR = {"OnValidate", "Reset"}                                      # the Editor calls these, not the game
-SCENE = {"Awake", "OnEnable", "Start", "OnDisable", "OnDestroy", "OnApplicationQuit"}
+END = {"OnDisable", "OnDestroy", "OnApplicationQuit"}
+SCENE = {"Awake", "OnEnable", "Start"} | END
 EVENT = re.compile(r"(?:\w+\.)*(?:Action|Func|UnityAction|EventHandler|UnityEvent)\b")
 PLAIN = re.compile(r"(?:\w+\.)*(?:Dictionary|HashSet|SortedSet|SortedDictionary|Queue|Stack|LinkedList|Coroutine|Task|IEnumerator|I[A-Z]\w+)\b")
 GROW = (r"(?:Add|AddRange|Remove|RemoveAt|RemoveAll|RemoveRange|Insert|Push|Pop|Enqueue|Dequeue|TryAdd|TryPop|TryDequeue|UnionWith|"
         r"ExceptWith|Sort|Reverse)")
 CLASS = re.compile(r"\b(?:class|struct|record)\s+(\w+)\s*(?:<[^>{]*>)?\s*(?::\s*([^{]+?))?\s*(?:\bwhere\b[^{]*)?\{")
 NAMED = re.compile(r"\binterface\s+(\w+)|\b(delegate)\s+[^;(){}=]*?(\w+)\s*(?:<[^<>;()]*>)?\s*\(")
+FACE = re.compile(r"\binterface\s+(\w+)\s*(?:<[^>{]*>)?\s*(?::\s*([^{]+?))?\s*(?:\bwhere\b[^{]*)?\{")
 LOAD = r"\bFromJsonOverwrite\s*\([^;]*,\s*%s\s*\)"                      # JsonUtility writes every serialized field of its target
 FIELD = re.compile(r"((?:\[[^\]]*\]\s*)*)((?:(?:public|private|protected|internal|static|readonly|const|volatile|new|event|virtual|override|"
                    r"abstract|sealed|unsafe)\s+)*)([A-Za-z_][\w.]*(?:<[^;={}()]*>)?(?:\[[,\s]*\])*\??)\s+(\w+(?:\s*(?:=[^;,{}()]*)?,\s*\w+)*)\s*"
@@ -188,6 +191,9 @@ class Project:
                 head = re.split(r"[;{}]", run[max(0, m.start() - 500):m.start()])[-1]
                 self.classes.append({"name": m.group(1), "bases": bases, "file": f, "a": a, "b": b, "fields": fields, "methods": methods, "setters": setters,
                                      "overrides": overrides, "partial": "partial" in head, "marked": "Serializable" in head})
+        for c in (c for c in self.classes if c["partial"]):           # only one part of a partial class has to name the bases
+            c["bases"] = set().union(*[k["bases"] for k in self.classes if k["partial"] and k["name"] == c["name"]])
+        self.faces = {i: set(re.findall(r"\w+", re.sub(r"<[^{]*>", "", b))) for t in self.run.values() for i, b in FACE.findall(t)}
         named = [x for t in self.run.values() for x in NAMED.findall(t)]
         delegates, interfaces = {d for _, word, d in named if word}, {i for i, _, _ in named if i}
         self.tools = tools.difference(*[re.findall(r"\w+", self.run[c["file"]][a:b]) for c in self.classes for _, _, a, b in c["methods"]])
@@ -284,6 +290,15 @@ class Project:
         other = {k["file"] for k in twins} - {k["file"] for k in mine}
         return up, down, mine, [f for f, w in self.words.items() if w & down and f not in other]
 
+    def shared(self, names):
+        """The interfaces of these classes, with those behind them."""
+        seen, todo = set(), set(names)
+        while todo:
+            n = todo.pop()
+            seen.add(n)
+            todo |= self.faces.get(n, set()).union(*[c["bases"] for c in self.classes if c["name"] == n]) - seen
+        return seen & set(self.faces)
+
     def copied(self, up):
         """Where the project makes copies of an asset of the class: "file:line" of an Instantiate that takes or gives one, or of its own Clone()."""
         name = r"(?:\w+\.)*(?:" + "|".join(sorted(up)) + r")"
@@ -294,6 +309,8 @@ class Project:
                 m = clone.search(t, a, b)
                 if m and not re.search(r"\bstatic\b", re.split(r"[;{}]", t[max(0, a - 300):a])[-1]):
                     return f"{self.rel(c['file'])}:{self.line(c['file'], m.start())}"
+        up = up | self.shared(up) - self.shared(c["name"] for c in self.others)      # Instantiate(power) as IPower, unless a component is an IPower too
+        name = r"(?:\w+\.)*(?:" + "|".join(sorted(up)) + r")"
         for g, t in self.run.items():
             if "Instantiate" in self.words[g] and up & self.words[g]:
                 mine = set(re.findall(r"\b" + name + r"\s+(\w+)\s*(?=[;=,)]|in\b)", t))
@@ -302,7 +319,8 @@ class Project:
                     v = re.search(r"\b(\w+)\s*=\s*(?:\([\w.]+\)\s*)?(?:\w+\.)*$", head)
                     n = self.where(g, m.start())[1] if re.search(r"\breturn\b", head) else None
                     if (m.group(3) and m.group(2) in mine or v and v.group(1) in mine or re.search("<" + name + ">", (m.group(1) or "") + head)
-                            or re.search(r"\(" + name + r"\)\s*(?:\w+\.)*$", head) or n and re.search(r"\b" + name + r"\s+" + n + r"\s*\(", t)):
+                            or re.search(r"\(" + name + r"\)\s*(?:\w+\.)*$", head)
+                            or re.match(r"[^;{}]*\)\s*as\s+" + name + r"\b", t[m.start(2):m.start(2) + 400]) or n and re.search(r"\b" + name + r"\s+" + n + r"\s*\(", t)):
                         return f"{self.rel(g)}:{self.line(g, m.start())}"
         return None
 
@@ -325,6 +343,48 @@ class Project:
                     if g in home if not v or v in ("this", "base") else v in "])" or self.may_be(v, t, down):
                         return True
         return False
+
+    def repeats(self, k, first, n, w, path):
+        """Does the start method write only what the asset already says (on = door.open; if (on) Open();)? That resets nothing."""
+        t, seen = self.run[k["file"]], []
+        for name, _, a, b in k["methods"]:
+            if name == first:
+                for at in [w] if n == first else [a + m.start() for m in re.finditer(r"\b" + n + r"\s*\(", t[a:b])]:
+                    test = re.search(r"\bif\s*\(([^;{}]*)\)\s*(?:\{[^{}]*)?$", t[a:at])
+                    copies = set(re.findall(r"\b(\w+)\s*=\s*(?:this\.)?" + path, t[a:at]))
+                    seen.append(bool(test and (re.search(path, test.group(1)) or copies & set(re.findall(r"\w+", test.group(1))))))
+        return bool(seen) and all(seen)
+
+    def members(self, hits, names, body, mine, about, down, reach):
+        """{"Thing.OnDisable"} when every object that joins this list takes itself out as its scene ends: a runtime set, an event's listeners."""
+        verb = re.compile(r"(?:\w+\s*\.\s*)*?(?:" + "|".join(names) + r")\s*\.\s*(\w+)\s*\(\s*([^();]*?)\s*\)")
+        ways, joined, left = {"Add": set(), "Remove": set()}, set(), {}
+        starts = {id(k): seen for k, seen, _ in self.scene_calls}
+
+        def note(way, k, n, item):
+            if way == "Add":
+                joined.add((k["name"], item))
+            elif starts.get(id(k), {}).get(n) in END:
+                left[k["name"], item] = f"{k['name']}.{starts[id(k)][n]}"
+
+        for (g, w), (how, _, quiet) in hits.items():
+            if quiet or how in ("set", "once"):
+                continue
+            m, (k, n) = verb.match(self.run[g], w), self.where(g, w)
+            if not m or not k or m.group(1) not in ways:
+                return set()                                          # something else changes it
+            if k in mine:
+                ways[m.group(1)] |= {x for x in body if n in reach([x])}
+            else:
+                note(m.group(1), k, n, m.group(2))
+        for way, own in ways.items():
+            call = re.compile(r"(\w+|[\])])\s*\??\s*\.\s*(?:" + "|".join(sorted(own)) + r")\s*\(\s*([^();]*?)\s*\)")
+            for g in about if own else ():
+                for m in call.finditer(self.run[g]):
+                    k, n = self.where(g, m.start())
+                    if k and k not in mine and (m.group(1) in "])" or self.may_be(m.group(1), self.run[g], down)):
+                        note(way, k, n, m.group(2))
+        return {left[x] for x in joined} if joined and joined <= set(left) else set()
 
     def session(self, files, down):
         """The bodies that run before the first Awake of a session: attributes, and Editor hooks for a press of Play or its end."""
@@ -368,7 +428,7 @@ class Project:
             starts = list(self.session(about, down))
             session, at_home = [t for _, t in starts], [t for f, t in starts if f in {k["file"] for k in mine}]
             by_session = reach(set().union(*[called(t) for t in session]) if session else ())
-            by_asset = reach(ASSET | {k["name"] for k in mine})
+            by_asset = reach(ASSET - {"Awake", "OnDestroy"})           # Unity calls those two when an asset is loaded or removed, not at Play
             stamps = set().union(*[re.findall(r"\b(\w+)\s*(?:=(?!=|>)|\+=|\+\+)|\+\+\s*(\w+)", t) for t in session]) if session else ()
             stamps = {x for pair in stamps for x in pair if x}         # "if (myRun != currentRun) reset": the session counts currentRun up
             by_stamp = reach(n for n, bs in body.items() if n not in by_session and any(stamps & set(re.findall(r"\w+", t)) for _, t in bs))
@@ -411,7 +471,7 @@ class Project:
                             if how != "load":                         # loading alone is no reason to list a value
                                 hits[g, w] = (how, f"{k['name'] if k else '?'}.{n}", False)
                             first = next((s for x, s, _ in self.scene_calls if x is k), {}).get(n)
-                            if how in ("set", "load") and first:
+                            if how in ("set", "load") and first and not self.repeats(k, first, n, w, r"\b" + v + r"\s*\.\s*(?:" + "|".join(called_as) + r")\b"):
                                 scene_sets.add(f"{k['name']}.{first}")
                     if f["event"] and f["name"] in self.words[g]:
                         loose += self.listeners(f"{c['name']}.{f['name']}", r"\s*\.\s*" + f["name"], g, names)
@@ -419,6 +479,7 @@ class Project:
                         step = r"(?:\s*\[[^\]]*\])?"
                         path = r"\s*\.\s*(?:" + "|".join(called_as) + r")\b" + step + r"(?:\s*\.\s*\w+" + step + r")*?\s*\.\s*" + e
                         loose += self.listeners(f"{c['name']}.{f['name']}: {e}", path, g, names)
+                members = set() if f["event"] else self.members(hits, called_as, body, mine, about, down, reach)
                 cached = {n for how, n, _ in hits.values() if how == "once"}
                 if f["event"] or not [n for how, n, q in hits.values() if not q and how != "once" and not (how == "slot" and n in cached)]:
                     continue                                          # nothing, or a cache that is filled once
@@ -426,9 +487,11 @@ class Project:
                 direct = bool(sets & by_session) or any(re.search(r"\.\s*" + zero, t) for t in session) or any(re.search(r"\b" + zero, t) for t in at_home)
                 fresh = {"no domain reload": direct or bool(sets & by_stamp),
                          "domain reload": direct or f["kind"] == "not serialized" or bool(sets & by_asset)}
-                copied = self.copied(up) if copied is False else copied
+                if copied is False:                                   # a base class without an asset of its own: every child has to be copied
+                    heirs = [self.copied(self.kin(k)[0]) for k in mine if k["name"] in down - {c["name"]} and self.assets_of([k])]
+                    copied = self.copied(up) or (heirs[0] if heirs and all(heirs) and not self.assets_of([c]) else None)
                 rows.append({"class": c["name"], "field": f["name"], "type": f["type"], "kind": f["kind"], "file": self.rel(c["file"]),
-                             "line": self.line(c["file"], f["at"]), "fresh": fresh, "scene": sorted(scene_sets), "copied": copied,
+                             "line": self.line(c["file"], f["at"]), "fresh": fresh, "scene": sorted(scene_sets | members), "members": bool(members), "copied": copied,
                              "assets": self.assets_of([k for k in mine if k["name"] in down]), "held": self.held(mine, about),
                              "writes": sorted({f"{self.rel(g)}:{self.line(g, w)} {n}" for (g, w), (_, n, q) in hits.items() if not q})})
         return rows, loose
@@ -514,7 +577,9 @@ class Project:
 
 
 def read(f):
-    return f.read_text(encoding="utf-8-sig", errors="replace")
+    raw = f.read_bytes()
+    text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def some(names, n):
@@ -539,7 +604,7 @@ def main(argv=None):
         r["state"] = "FRESH" if r["fresh"][judged] else "COPIED" if r["copied"] else "SCENE" if r["scene"] else "STALE"
     library = not any(r["assets"] for r in rows)                      # a package has no assets of its own: judge the classes
     here = [r for r in rows if r["assets"] or library]
-    lost = {a: s for r in here if not r["held"] and not r["copied"] for a in r["assets"] for s in [p.scenes_without(a)] if s}
+    lost = {a: s for r in here if not (r["held"] or r["copied"] or r["members"]) for a in r["assets"] for s in [p.scenes_without(a)] if s}
     stale = [r for r in here if r["state"] == "STALE"]
     if args.json:
         print(json.dumps({"setting": setting, "judged": judged, "fields": rows, "listeners": loose, "scenes": lost}, indent=1))

@@ -28,7 +28,8 @@ domain to reload. Read the file, do not infer it from the version, and write cod
   The next level loads it again with its start values: the run is lost. A static field that points at the asset keeps it.
   A subscription to an Editor event keeps it too, but only in the Editor, so the fault shows first in the build.
 - A private list that no code creates is an empty list after a domain reload, but null without one and in the built game.
-- `Start` and `OnApplicationQuit` are never called on an asset.
+- `Start` and `OnApplicationQuit` are never called on an asset. Its `Awake` runs when it is created or loaded, not at Play
+  ([manual](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityengine/scriptableobject/awake)), so it is no place for a reset.
 
 ## The shape that holds
 
@@ -65,14 +66,14 @@ lists every ScriptableObject field that game code writes, judged for the project
 | line | meaning | what to do |
 |---|---|---|
 | `STALE` | nothing resets the field | read the write; a value that belongs to a run gets the shape above |
-| `SCENE` | a scene object resets it when it starts or ends | in `Start` right for a run of one scene, wrong for a longer one; at quit right while that object is in the last scene |
+| `SCENE` | a scene object resets it when it starts or ends | in `Start` right for a run of one scene, wrong for a longer one; at quit right while that object is in the last scene; a list whose members leave in `OnDisable` is fine |
 | `COPIED` | the project makes copies of such assets | check that the game never changes the original |
 | `STAYS` | joins an event of an asset and never leaves | leave in `OnDisable`; a lambda cannot leave |
-| `UNLOAD` | a build scene does not reference an asset with such values | keep a reference to it, or the run somewhere else |
+| `UNLOAD` | a build scene does not reference an asset with such values | keep a reference to it, or the run somewhere else; no matter for a value that each scene sets itself |
 
-It reads text, not types, so a line is a question, not a verdict. On six projects judged by hand first it found 41 of 44
-such fields. The first three rounds also gave wrong `STALE` lines; their causes are fixed. The last round, on a project
-where nothing goes stale, gave none.
+It reads text, not types, so a line is a question, not a verdict. On twelve projects judged by hand first it listed 78 of 82
+such fields. Of the 22 `STALE` lines in the last two rounds 17 were right, two named a method that nobody calls, and the
+causes of the other three are fixed.
 
 ## Static fields and events
 
