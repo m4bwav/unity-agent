@@ -12,6 +12,11 @@ Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (ID
 - because: R-20261218-1
 - files: SKILL.md (output parsing rule; Pipeline 0.10/1.0 note)
 
+### C-20261214-1 · 2026-12-14 · Look for a player running from the output folder before a build
+- because: R-20261214-1
+- files: SKILL.md (the rule on builds and `unity build run`)
+- Windows refuses to overwrite or delete a running program, so a build into a folder that someone plays from fails part-way. The rule: build into the agent's own folder, and ask the user to close a copy that the agent did not start.
+
 ### C-20261106-1 · 2026-11-06 · Pipeline 0.10.0-exp.1: kebab-case parameters and other breaking changes
 - because: Unity's release post (https://discussions.unity.com/t/unity-pipeline-0-10-0-exp-1-is-out/1741046), read in a browser; version confirmed at packages.unity.com
 - files: SKILL.md (Live Editor, new 0.10 bullet), evergreen.json (volatile_claims)
