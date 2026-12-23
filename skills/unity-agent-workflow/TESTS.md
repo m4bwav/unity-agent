@@ -8,11 +8,11 @@ Entry shape: `### T-YYYYMMDD-n · date · harness · env · passed/total`, then 
 
 ## Runs
 
-### T-20261223-1 · 2026-12-23 · headless `claude -p` (sonnet, haiku), `--setting-sources project`, the branch's skill as a project skill or by `--plugin-dir`; baseline: the same with 1.3.0 · Windows 11, Unity 6000.6.8f1 and 6000.3.10f1 · 12/13 cases on sonnet, trigger-4 fails with 1.3.0 too
+### T-20261223-1 · 2026-12-23 · headless `claude -p` (sonnet, haiku), `--setting-sources project`, the branch's skill as a project skill or by `--plugin-dir`; baseline: the same with 1.3.0 · Windows 11, Unity 6000.6.8f1 and 6000.3.10f1 · 16/17 cases on sonnet, trigger-4 fails with 1.3.0 too
 - action-7 (write a shared run state), each answer played twice in the Editor, with and without domain reload, and in a player, once through a scene without the asset. Baseline 1/8 (sonnet 1/4, haiku 0/4); with the page 6/8 (4/4, 2/4). With both rules spelled out in the prompt: haiku 1/4 without, 3/4 with the page, sonnet 4/4 without. All nine sessions that opened the page were right, the three wrong ones had not opened it. These prompts named the skill.
 - action-8 (list the stale fields of open-project-1) · six runs that never opened the skill: 2 to 7 of 14 fields, 47 to 91 s, $0.34 to $0.52. Two runs with a description that names the script: 14 of 14, 51 and 52 s, $0.27 and $0.28. The key is a list made by hand, corrected with the script afterwards, so this shows that the script gets used, not how exact it is (that is in R-20261223-1).
-- trigger-7 and trigger-8 (new) · 3/3 and 3/3; with the 1.3.0 description 0/2 and 0/2. decoy-7 (new) · 3/3 over three wordings, 1/1 with the final one.
-- Older cases, final description: trigger-1, 2, 3, 5 and decoy-1 to decoy-6 once each, right; trigger-6 4/5 (1.3.0: 6/6). trigger-4 0/2 with both descriptions on sonnet.
+- trigger-7 and trigger-8 (new) · 3/3 and 3/3; with the 1.3.0 description 0/2 and 0/2. decoy-7 (new) · 5/5 over three wordings, one of them the final one.
+- Older cases, final description: trigger-1, 2, 3, 5 and decoy-1 to decoy-6 once each, right; trigger-6 4/5 (1.3.0: 6/6). trigger-4 0/2 with 1.3.0 and 0/2 with the final one, both on sonnet.
 - unity_playstate.py against Unity: its lines for the 28 answers of action-7 and for eight classes written for the purpose agree with what the Editor and the player did in 147 of 148 comparisons; the other one is an answer that only an Editor hook keeps in memory.
 - Not rerun: action-1 to action-6, outcome-1 (their part of the skill did not change). Not tested: macOS, Linux Editor, IL2CPP.
 - led to: L-006, C-20261223-1
