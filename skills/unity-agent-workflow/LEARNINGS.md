@@ -45,3 +45,11 @@ Write an entry the moment a real signal happens: a user correction, the same err
 - Evidence: T-20261221-1 (action-4)
 - Scope: skill
 - Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-21
+
+### L-006 · 2026-12-23 · `name-the-script-in-the-description`: a skill that has the right tool stays closed until its description says so
+- Trigger: a new page and a script that lists stale asset fields were in the skill, and four fresh sessions that were asked for exactly that list never opened it, two of them with a description that named the subject. Like two sessions with the old skill they read the code and found 2 to 7 of 14 fields.
+- Hypothesis: for a question that looks answerable by reading code the model starts reading; a topic in the description does not change that, the promise of a tool that does the job does.
+- Rule: when a skill gains a script, put what it gives into the description in the user's words ("which asset fields do (a script lists them)") and run the question once without naming the skill. Tests whose prompt names the skill say nothing about this.
+- Evidence: T-20261223-1 (trigger-8: 0/2 with the topic, 2/2 and 3/3 with the script named; action-8: 14 of 14 fields twice)
+- Scope: global
+- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-23

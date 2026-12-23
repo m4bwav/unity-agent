@@ -116,7 +116,8 @@ public sealed class PlayerMetrics : ScriptableObject
   state, give each state its own class (`Enter`, `Tick`, `Exit`) so one state changes without editing the controller.
   Cameron, Unity 2022 by Example (2024), ch. 7 and 13.
 - Loose coupling: typed C# `event`s (or ScriptableObject event channels), subscribed in `OnEnable` and removed in
-  `OnDisable`. Avoid a global bus keyed by event-name strings (a typo fails silently) and singletons beyond a jam-sized
+  `OnDisable`; what an asset holds outlives Play, see [play-state.md](play-state.md) before you use one for state.
+  Avoid a global bus keyed by event-name strings (a typo fails silently) and singletons beyond a jam-sized
   game. Cameron, Unity 2022 by Example (2024), ch. 2 and 9; the string bus is the book's own example, not followed here.
 - Enemy perception as small plain C# sensor classes (sight cone, hearing) that the controller ticks and that raise an
   event when they detect; a behaviour tree can then use the same sensors as condition nodes. Cameron, Unity 2022 by
