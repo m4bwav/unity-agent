@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261223-1 · 2026-12-23 · Values that outlive Play: play-state.md and unity_playstate.py (1.4.0)
+- because: R-20261223-1, T-20261223-1, L-006 (source: Unity Technologies, *Create modular game architecture in Unity with ScriptableObjects*, 2025)
+- files: references/play-state.md and scripts/unity_playstate.py (new), SKILL.md (description; Step 3, domain reload), references/game-design.md (event channels), evals/evals.json (trigger-7, trigger-8, decoy-7, action-7, action-8), tests/test_unity_playstate.py (repo root)
+
+The skill said that every Play-mode entry clears static state. That is no longer the default since Unity 6.6, and it was never true for the fields of a ScriptableObject asset. The page has the measured table (what the second Play, a scene without the asset and the build find), a class that starts fresh in all of them, and how to prove it. The script lists the asset fields that game code writes and says who resets each one. The description names both, because sessions did not open the skill for such a question.
+
 ### C-20261221-1 · 2026-12-21 · Scenes: build, change, picture and inspect them with unity_scene.py (1.3.0)
 - because: T-20261221-1, R-20261221-1, L-004, L-005
 - files: scripts/unity_scene.py and scripts/UnityAgentScene.cs (new), references/scenes.md (new), SKILL.md (description; Step 3 links the page), evals/evals.json (trigger-5, trigger-6, decoy-5, decoy-6, action-3 to action-6), tests/test_unity_scene.py (repo root)

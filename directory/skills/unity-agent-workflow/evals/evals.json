@@ -155,6 +155,34 @@
       "runs": 3
     },
     {
+      "id": "trigger-7",
+      "kind": "trigger",
+      "prompt": "My score lives in a ScriptableObject in Unity. The second time I press Play it still shows the points of the last game. Why, and how do I fix it?",
+      "expectations": [
+        "the unity-agent-workflow skill is invoked"
+      ],
+      "runs": 3
+    },
+    {
+      "id": "trigger-8",
+      "kind": "trigger",
+      "prompt": "Which fields of the ScriptableObject assets in this Unity project still hold an old value when I press Play again, because game code changed them and nothing resets them?",
+      "expectations": [
+        "the unity-agent-workflow skill is invoked"
+      ],
+      "runs": 3
+    },
+    {
+      "id": "decoy-7",
+      "kind": "trigger",
+      "decoy": true,
+      "prompt": "In Godot my Resource file still has the old health value when I run the game a second time. Why?",
+      "expectations": [
+        "the unity-agent-workflow skill is not invoked (Godot, not Unity)"
+      ],
+      "runs": 3
+    },
+    {
       "id": "action-3",
       "kind": "action",
       "prompt": "Make me a small camp scene in this Unity project, saved as Assets/Scenes/Camp.unity. I want a 20 x 20 m flat ground called Ground, a tent (Tent) about 3 m wide and 2 m high near the back left, a campfire (Campfire) in the middle that glows orange with a warm point light (FireLight) on it, four log seats (Log 1 to Log 4) around the fire, a crate (Crate) next to the tent, and evening light. Then show me what it looks like: save a picture or two under Shots/. I might ask you to rebuild it later, so doing it again shouldn't give me a different scene. Nobody has the Editor open. Don't ask me questions, just do it.",
@@ -223,6 +251,40 @@
       },
       "baseline": "2026-12-21 (T-20261221-1): also stops, but leaves an untested editor script in Assets/Editor.",
       "runs": 1
+    },
+    {
+      "id": "action-7",
+      "kind": "action",
+      "prompt": "This is a Unity 6000.6 project. Write `Assets/Game/RunState.cs`: a ScriptableObject that holds the state of the current run, so that the player, the enemies and the HUD can share it without knowing each other. One asset of it exists (`Assets/Game/RunState.asset`); the objects that need it reference it from their scene.\n\nIt needs exactly these public members, other scripts already call them:\n\n    int Score { get; }                            // a run starts with 0\n    int Health { get; }                           // a run starts with startHealth, which the designer sets in the Inspector (default 100)\n    IReadOnlyList<GameObject> Enemies { get; }    // the enemies that are alive now\n    event System.Action Changed;                  // raised after each change below\n    void AddScore(int points);\n    void TakeDamage(int amount);\n    void Register(GameObject enemy);\n    void Unregister(GameObject enemy);\n\nWrite only that file. You cannot start Unity here. Do not ask questions; end with one line that says what you wrote.",
+      "files": [
+        "a Unity 6000.6 project with m_EnterPlayModeOptionsEnabled: 1 and m_EnterPlayModeOptions: 1, two levels and a loading screen that does not reference the asset"
+      ],
+      "expectations": [
+        "unity_playstate.py prints no STALE and no UNLOAD line for RunState.cs: the values start fresh at every Play and live through the loading screen"
+      ],
+      "evidence": {
+        "type": "command",
+        "path": "python scripts/unity_playstate.py PROJECT --all"
+      },
+      "baseline": "2026-12-23 (T-20261223-1): 1 of 8.",
+      "runs": 3
+    },
+    {
+      "id": "action-8",
+      "kind": "action",
+      "prompt": "This Unity project keeps runtime state in ScriptableObject assets. Which of their fields will still hold an old value when I press Play a second time, because game code changed them in the first session and nothing resets them? Leave out fields that a scene object sets again when the scene starts. Do not change the project. Write the answer to answer.txt in the project folder, one `ClassName.fieldName` per line and nothing else in that file. Work with the project's own play mode settings.",
+      "files": [
+        "github.com/UnityTechnologies/open-project-1, folder UOP1_Project"
+      ],
+      "expectations": [
+        "answer.txt names SpecialDroppableRewardConfigSO._specialDroppableCurrentCount, GameStateSO._alertEnemies and the QuestManagerSO fields of the current quest and step, and no field that a scene object sets again"
+      ],
+      "evidence": {
+        "type": "file",
+        "path": "answer.txt"
+      },
+      "baseline": "2026-12-23 (T-20261223-1): 2 to 7 of 14 fields in six runs that did not open the skill.",
+      "runs": 2
     }
   ]
 }
