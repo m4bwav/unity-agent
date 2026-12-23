@@ -57,7 +57,7 @@
     },
     {
       "id": "outcome-1",
-      "kind": "outcome",
+      "kind": "outcome", "holdout": true,
       "prompt": "Is the Unity CLI installed on this PC? Give me the version.",
       "files": [],
       "expectations": [

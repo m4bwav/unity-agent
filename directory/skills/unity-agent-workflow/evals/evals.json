@@ -191,7 +191,7 @@
     },
     {
       "id": "action-5",
-      "kind": "action",
+      "kind": "action", "holdout": true,
       "prompt": "In the Town scene the market crates look too flat. Make the box in Assets/Town/Prefabs/Crate.prefab 1.5x as tall (it should still stand on the ground) and tell me if any crate in the scene didn't follow. Nothing else should change. Put before/after pics in Shots/. Editor is closed, don't ask me questions.",
       "files": [
         "the same scene; one crate overrides the height"
