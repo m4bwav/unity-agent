@@ -368,7 +368,7 @@ public static class UnityAgentScene
             CheckPasses(path, modes, renderers, lights && !clusterKeyword);
         else if (pipe != null && lights && !clusterKeyword && renderers.Any(r => r.clustered)) CheckPasses(path, null, renderers, true);
 
-        var count = typeof(ShaderUtil).GetMethod("GetVariantCount", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        var count = typeof(ShaderUtil).GetMethod("GetVariantCount", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public, null, new[] { typeof(Shader), typeof(bool) }, null);
         R.shaders.Add(path + ": " + s.name + ", " + passes + " pass(es)" + (count == null ? "" : ", " + count.Invoke(null, new object[] { s, false }) + " variants before stripping"));
     }
 
@@ -382,11 +382,8 @@ public static class UnityAgentScene
         if (modes == null) return;
         bool depth = modes.Contains("DepthOnly"), normals = modes.Contains("DepthNormals") || modes.Contains("DepthNormalsOnly");
         var deferred = renderers.Where(r => r.deferred).ToList(); var primed = renderers.Where(r => r.primed).ToList(); var occluded = renderers.Where(r => r.normals).ToList();
-        if (modes.Contains("UniversalForward") && !modes.Contains("UniversalForwardOnly") && !modes.Contains("UniversalGBuffer"))
-        {
-            if (deferred.Count > 0) Add("error", "not-drawn", path, "renderer " + Names(deferred) + " is deferred, and the shader has neither a UniversalGBuffer nor a UniversalForwardOnly pass: only its shadow shows");
-            else Add("check", "forward-only", path, "LightMode UniversalForward is not drawn by a deferred renderer; UniversalForwardOnly is drawn by all of them");
-        }
+        if (deferred.Count > 0 && modes.Contains("UniversalForward") && !modes.Contains("UniversalForwardOnly") && !modes.Contains("UniversalGBuffer"))
+            Add("error", "not-drawn", path, "renderer " + Names(deferred) + " is deferred, and the shader has neither a UniversalForwardOnly nor a UniversalGBuffer pass: at most its shadow shows");
         if (!depth && primed.Count > 0) Add("error", "not-drawn", path, "renderer " + Names(primed) + " uses depth priming, and the shader has no DepthOnly pass: it is not drawn while priming is on");
         var gone = new List<string>();
         if (!modes.Contains("ShadowCaster")) gone.Add("ShadowCaster (casts no shadow)");
