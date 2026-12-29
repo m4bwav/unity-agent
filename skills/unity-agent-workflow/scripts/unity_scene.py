@@ -7,9 +7,10 @@
   python unity_scene.py shots   SCENE --shots DIR [--views VIEWS.json]
   python unity_scene.py list    SCENE                       objects, sizes, materials, components
   python unity_scene.py set     EDITS.json [--scene SCENE --shots DIR]   change prefab, material or scene properties
+  python unity_scene.py shaders PATH                        compile .shader files, list what each one leaves out
   python unity_scene.py sheet   BEFORE_DIR AFTER_DIR --out SHEET.png     before, after and difference (needs Pillow)
 
-SCENE and paths inside SPEC and EDITS are project paths (Assets/...). Common options: --project DIR (default: the
+PATH is a shader or a folder (Assets). SCENE and paths inside SPEC and EDITS are project paths (Assets/...). Common options: --project DIR (default: the
 current folder), --size WxH, --unity PATH, --timeout SEC, --full (print the whole result, not the summary).
 
 Editor closed: runs it in batch mode with the version the project names. Editor open with the Pipeline package:
@@ -416,13 +417,14 @@ def summary(res):
                 more = f" and {len(s[key]) - 8} more" if len(s[key]) > 8 else ""
                 line += f" | {label}: {', '.join(s[key][:8])}{more}"
         out.append(line + (" | BLANK" if s["blank"] else ""))
+    out += res["shaders"]
     for level, label in (("error", "problems"), ("check", "worth a look")):
         rows = [p for p in res["problems"] if p["level"] == level]
         if rows:
             out.append(f"{label} ({len(rows)}):")
             out += [f"  {p['type']}: {p['object']}: {p['detail']}" for p in rows]
     if res["inspected"] and not res["problems"] and not res["errors"]:
-        out.append("inspection: nothing found")
+        out.append(("shaders" if res["shaders"] else "inspection") + ": nothing found")
     out += ["note: " + n for n in res["notes"]]
     if res["putBack"]:
         out.append("put back (Unity rewrites these on launch): " + ", ".join(res["putBack"]))
@@ -504,7 +506,7 @@ def main(argv=None):
         if hasattr(s, "reconfigure"):
             s.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["lint", "build", "inspect", "shots", "list", "set", "sheet"])
+    ap.add_argument("command", choices=["lint", "build", "inspect", "shots", "list", "set", "shaders", "sheet"])
     ap.add_argument("what")
     ap.add_argument("after", nargs="?")
     ap.add_argument("--project", default=".")
@@ -569,6 +571,14 @@ def main(argv=None):
             raise Problem(2, "set --shots needs --scene")
         req.update(spec={"folder": str(extra.get("folder", "")).rstrip("/"), "materials": extra.get("materials", [])},
                    edits=edits, scene=a.scene or "", ops=["set"] + (["inspect"] if a.scene else []))
+    elif a.command == "shaders":
+        if a.shots or a.views:
+            raise Problem(2, "shaders takes no pictures: give an object the shader in a scene, then use shots")
+        what = a.what.replace("\\", "/").rstrip("/")
+        root = what.split("/")[0]   # Packages/... is a virtual path: only Unity can say whether it exists
+        if root != "Packages" and not (root == "Assets" and (project / what).exists()):
+            raise Problem(2, f"{a.what}: give a shader or a folder by its project path (Assets/...)")
+        req.update(shaders=what, ops=["shaders"])
     else:
         if a.command == "shots" and not a.shots:
             raise Problem(2, "shots needs --shots DIR")
@@ -577,7 +587,7 @@ def main(argv=None):
         req["ops"].append("shots")
 
     res = drive(project, req, a)
-    res["inspected"] = "inspect" in req["ops"]
+    res["inspected"] = "inspect" in req["ops"] or "shaders" in req["ops"]
     if a.full:
         print(json.dumps(res, indent=1))
     elif a.command == "list" and not res["errors"]:

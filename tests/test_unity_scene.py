@@ -18,7 +18,7 @@ def spec(**kw):
 
 def result(**kw):
     base = {k: [] for k in ("errors", "notes", "created", "updated", "removed", "notInSpec", "edits", "instances",
-                            "objects", "shots", "problems", "putBack", "alsoChanged")}
+                            "objects", "shots", "problems", "shaders", "putBack", "alsoChanged")}
     return {**base, "route": "batch mode", "unity": "x", "pipeline": "y", "unchanged": 0, "inspected": True, "scene": "", **kw}
 
 

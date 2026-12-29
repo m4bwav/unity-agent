@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -20,8 +21,8 @@ public static class UnityAgentScene
 
     [Serializable] public class Request
     {
-        public string[] ops = new string[0];      // build, set, list, inspect, shots
-        public string scene = "";
+        public string[] ops = new string[0];      // build, set, list, inspect, shots, shaders
+        public string scene = "", shaders = "";
         public string result = "";
         public string outDir = "";
         public int width = 1280, height = 720;
@@ -105,6 +106,7 @@ public static class UnityAgentScene
         public List<Row> objects = new List<Row>();
         public List<Shot> shots = new List<Shot>();
         public List<Problem> problems = new List<Problem>();
+        public List<string> shaders = new List<string>();
     }
 
     [Serializable] public class EditDone { public string target = "", @object = "", property = "", before = "", after = ""; }
@@ -190,6 +192,7 @@ public static class UnityAgentScene
     static void Execute(Request q)
     {
         string scene = q.scene;
+        if (q.ops.Contains("shaders")) { CheckShaders(q.shaders); return; }
         if (q.ops.Contains("build")) { Build(q.spec); scene = q.spec.scene; }
         if (q.ops.Contains("set"))
         {
@@ -220,6 +223,188 @@ public static class UnityAgentScene
     }
 
     static InvalidOperationException Stop(string m) => new InvalidOperationException(m);
+
+    // ---- Shaders: compile what the project will use, and say what each one leaves out ----
+
+    static void CheckShaders(string what)
+    {
+        var paths = AssetDatabase.IsValidFolder(what)
+            ? AssetDatabase.FindAssets("t:Shader", new[] { what }).Select(AssetDatabase.GUIDToAssetPath).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray()
+            : new[] { what };
+        if (paths.Length == 0) throw Stop("no shader under " + what);
+        StartPipeline();
+        var renderers = Renderers();
+        foreach (var path in paths)
+        {
+            var s = AssetDatabase.LoadAssetAtPath<Shader>(path);
+            if (s == null) throw Stop("no shader at " + path);
+            CheckShader(s, path, renderers);
+        }
+    }
+
+    /// Until the pipeline has drawn once, Unity picks every shader's fallback, and URP's own Lit reads as one pink pass.
+    static void StartPipeline()
+    {
+        if (GraphicsSettings.currentRenderPipeline == null) return;
+        if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) throw Stop("no graphics device: do not pass -nographics when shaders are checked");
+        var go = new GameObject("UnityAgentShaderCheck") { hideFlags = HideFlags.HideAndDontSave };
+        var rt = RenderTexture.GetTemporary(16, 16, 24);
+        try { var cam = go.AddComponent<Camera>(); cam.enabled = false; cam.cullingMask = 0; cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+        finally { Object.DestroyImmediate(go); RenderTexture.ReleaseTemporary(rt); }
+    }
+
+    class Renderer_ { public string name; public bool deferred, clustered, primed, normals; }
+
+    /// Every renderer the project can switch to. Read through SerializedObject, so the file compiles without URP.
+    static List<Renderer_> Renderers()
+    {
+        var pipes = new List<RenderPipelineAsset> { GraphicsSettings.defaultRenderPipeline };
+        for (int i = 0; i < QualitySettings.names.Length; i++) pipes.Add(QualitySettings.GetRenderPipelineAssetAt(i));
+        var found = new Dictionary<Object, Renderer_>();
+        foreach (var pipe in pipes.Where(p => p != null).Distinct())
+        {
+            var list = new SerializedObject(pipe).FindProperty("m_RendererDataList");
+            for (int i = 0; list != null && i < list.arraySize; i++)
+            {
+                var data = list.GetArrayElementAtIndex(i).objectReferenceValue;
+                if (data == null || found.ContainsKey(data)) continue;
+                var so = new SerializedObject(data);
+                var mode = so.FindProperty("m_RenderingMode"); var prime = so.FindProperty("m_DepthPrimingMode"); var extra = so.FindProperty("m_RendererFeatures");
+                if (mode == null) continue;   // the 2D renderer
+                var r = new Renderer_ { name = data.name, deferred = mode.intValue == 1 || mode.intValue == 3, clustered = mode.intValue >= 2 };
+                r.primed = !r.deferred && prime != null && prime.intValue > 0;
+                for (int k = 0; extra != null && k < extra.arraySize; k++)
+                {
+                    var f = extra.GetArrayElementAtIndex(k).objectReferenceValue;
+                    var on = f == null ? null : new SerializedObject(f).FindProperty("m_Active");
+                    r.normals |= f != null && f.GetType().Name == "ScreenSpaceAmbientOcclusion" && (on == null || on.boolValue);
+                }
+                found[data] = r;
+            }
+        }
+        return found.Values.ToList();
+    }
+
+    static void CheckShader(Shader s, string path, List<Renderer_> renderers)
+    {
+        var errors = new Dictionary<string, List<string>>();   // message -> where it was met
+        void Fault(string where, IEnumerable<ShaderMessage> ms)
+        {
+            foreach (var m in ms.Where(m => m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error))
+            {
+                int cut = m.file.Replace('\\', '/').IndexOf("/PackageCache/");
+                string key = (m.file == "" || m.file == path ? "line " : (cut >= 0 ? "Packages/" + m.file.Substring(cut + 14) : m.file) + ":") + m.line + " " + m.message;
+                if (!errors.TryGetValue(key, out var at)) errors[key] = at = new List<string>();
+                if (!at.Contains(where)) at.Add(where);
+            }
+        }
+
+        var pipe = GraphicsSettings.currentRenderPipeline;
+        var data = ShaderUtil.GetShaderData(s);
+        var sub = data.ActiveSubshader;
+        int subIndex = data.ActiveSubshaderIndex;
+        bool graph = !path.EndsWith(".shader", StringComparison.OrdinalIgnoreCase), broken = ShaderUtil.ShaderHasError(s);
+        var modes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var buffers = new List<(string pass, int size, Dictionary<string, int> at)>();   // only the fields that variant uses
+        var outside = new SortedSet<string>();
+        var props = new HashSet<string>();
+        for (int i = 0; i < s.GetPropertyCount(); i++)
+            props.Add(s.GetPropertyName(i) + (s.GetPropertyType(i) == ShaderPropertyType.Texture ? "_ST" : ""));
+        bool mesh = true, lights = false, clusterKeyword = false;
+        int passes = sub == null ? 0 : sub.PassCount;
+        for (int i = 0; i < passes; i++)
+        {
+            var pass = sub.GetPass(i);
+            if (pass.IsGrabPass) continue;
+            string mode = pass.FindTagValue(new ShaderTagId("LightMode")).name, name = pass.Name != "" ? pass.Name : "pass " + i;
+            modes.Add(mode);
+            var id = new PassIdentifier((uint)subIndex, (uint)i);
+            foreach (UnityEditor.Rendering.ShaderType type in Enum.GetValues(typeof(UnityEditor.Rendering.ShaderType)))
+            {
+                if (type == UnityEditor.Rendering.ShaderType.RayTracing || !pass.HasShaderStage(type)) continue;
+                var keys = ShaderUtil.GetPassKeywords(s, id, type).Where(k => k.type != ShaderKeywordType.BuiltinDefault).Select(k => k.name).Distinct().ToList();
+                if (mode.StartsWith("UniversalForward"))
+                {
+                    lights |= keys.Contains("_ADDITIONAL_LIGHTS");
+                    clusterKeyword |= keys.Contains("_CLUSTER_LIGHT_LOOP") || keys.Contains("_FORWARD_PLUS");
+                }
+                // One keyword at a time: an error behind a keyword that is off does not show in the console. A graph's code is generated.
+                foreach (var key in new[] { "" }.Concat(graph ? new List<string>() : keys))
+                {
+                    var made = pass.CompileVariant(type, key == "" ? new string[0] : new[] { key }, Compiler(), EditorUserBuildSettings.activeBuildTarget);
+                    Fault(name + (key == "" ? "" : " with " + key), made.Messages);
+                    broken |= !made.Success;
+                    if (!made.Success) continue;
+                    if (type == UnityEditor.Rendering.ShaderType.Vertex) mesh &= made.Attributes.Contains(VertexAttribute.Position);   // a full-screen pass has none
+                    foreach (var b in made.ConstantBuffers)
+                        if (b.Name == "UnityPerMaterial")
+                            buffers.Add((name, b.Size, b.Fields.ToDictionary(f => f.Name, f => f.Index)));
+                        else outside.UnionWith(b.Fields.Select(f => f.Name).Where(props.Contains));
+                }
+            }
+        }
+        if (broken && errors.Count == 0) Fault("import", ShaderUtil.GetShaderMessages(s));
+        foreach (var e in errors)
+        {
+            var always = e.Value.Where(w => !w.Contains(" with ")).ToList();   // fails with every keyword: name the pass once
+            Add("error", "compile", path, e.Key + " (" + string.Join(", ", always.Count > 0 ? always : e.Value.Take(4)) + ")");
+        }
+        if (broken && errors.Count == 0) Add("error", "compile", path, "does not compile, and Unity gives no message");
+        string pink = errors.Count > 0 ? "" : Pink(s);
+        if (pink != "") Add("error", "broken-shader", path, pink);
+
+        if (pipe != null && pink == "")
+        {
+            var clash = (from a in buffers from b in buffers where a.size != b.size || a.at.Any(f => b.at.TryGetValue(f.Key, out int k) && k != f.Value) select (a, b)).FirstOrDefault();
+            var loose = buffers.SelectMany(b => b.at.Keys).Distinct().Where(f => !props.Contains(f) && !Regex.IsMatch(f, "_(TexelSize|HDR|MipInfo)$")).OrderBy(f => f, StringComparer.Ordinal).ToList();
+            if (loose.Count > 0)
+                Add("check", "no-srp-batching", path, "in UnityPerMaterial but not in Properties: " + string.Join(", ", loose.Take(6)) + "; add them there ([HideInInspector] when only a script sets them)");
+            if (outside.Count > 0)
+                Add("check", "no-srp-batching", path, "outside CBUFFER_START(UnityPerMaterial): " + string.Join(", ", outside.Take(6)) + "; each object is then set up on its own");
+            else if (clash.a.pass != null)
+                Add("check", "no-srp-batching", path, "UnityPerMaterial differs between " + clash.a.pass + " (" + clash.a.size + " bytes) and " + clash.b.pass + " (" + clash.b.size + " bytes): declare it once, in HLSLINCLUDE");
+        }
+        if (pipe != null && pipe.GetType().Name.StartsWith("Universal") && pink == "" && mesh && s.renderQueue <= 2500 && !modes.Contains("Universal2D"))
+            CheckPasses(path, modes, renderers, lights && !clusterKeyword);
+        else if (pipe != null && lights && !clusterKeyword && renderers.Any(r => r.clustered)) CheckPasses(path, null, renderers, true);
+
+        var count = typeof(ShaderUtil).GetMethod("GetVariantCount", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        R.shaders.Add(path + ": " + s.name + ", " + passes + " pass(es)" + (count == null ? "" : ", " + count.Invoke(null, new object[] { s, false }) + " variants before stripping"));
+    }
+
+    /// What an opaque shader loses in URP for each pass it does not have (modes null: only the light keyword).
+    static void CheckPasses(string path, HashSet<string> modes, List<Renderer_> renderers, bool noCluster)
+    {
+        string Names(IEnumerable<Renderer_> r) => string.Join(", ", r.Select(x => x.name));
+        var clustered = renderers.Where(r => r.clustered).ToList();
+        if (noCluster && clustered.Count > 0)
+            Add("error", "no-point-lights", path, "the forward pass has no '#pragma multi_compile _ _CLUSTER_LIGHT_LOOP' (_FORWARD_PLUS before Unity 6.1), and renderer " + Names(clustered) + " is Forward+ or Deferred+: only the main light reaches it");
+        if (modes == null) return;
+        bool depth = modes.Contains("DepthOnly"), normals = modes.Contains("DepthNormals") || modes.Contains("DepthNormalsOnly");
+        var deferred = renderers.Where(r => r.deferred).ToList(); var primed = renderers.Where(r => r.primed).ToList(); var occluded = renderers.Where(r => r.normals).ToList();
+        if (modes.Contains("UniversalForward") && !modes.Contains("UniversalForwardOnly") && !modes.Contains("UniversalGBuffer"))
+        {
+            if (deferred.Count > 0) Add("error", "not-drawn", path, "renderer " + Names(deferred) + " is deferred, and the shader has neither a UniversalGBuffer nor a UniversalForwardOnly pass: only its shadow shows");
+            else Add("check", "forward-only", path, "LightMode UniversalForward is not drawn by a deferred renderer; UniversalForwardOnly is drawn by all of them");
+        }
+        if (!depth && primed.Count > 0) Add("error", "not-drawn", path, "renderer " + Names(primed) + " uses depth priming, and the shader has no DepthOnly pass: it is not drawn while priming is on");
+        var gone = new List<string>();
+        if (!modes.Contains("ShadowCaster")) gone.Add("ShadowCaster (casts no shadow)");
+        if (!depth) gone.Add("DepthOnly (effects that read the depth texture may look through it)");
+        if (!normals) gone.Add("DepthNormals (no ambient occlusion" + (occluded.Count > 0 ? ", which renderer " + Names(occluded) + " has on" : "") + ")");
+        if (gone.Count > 0) Add("check", "missing-pass", path, "opaque, without " + string.Join(", ", gone));
+    }
+
+    static UnityEditor.Rendering.ShaderCompilerPlatform Compiler()
+    {
+        switch (SystemInfo.graphicsDeviceType)
+        {
+            case GraphicsDeviceType.Metal: return UnityEditor.Rendering.ShaderCompilerPlatform.Metal;
+            case GraphicsDeviceType.Vulkan: return UnityEditor.Rendering.ShaderCompilerPlatform.Vulkan;
+            case GraphicsDeviceType.OpenGLCore: return UnityEditor.Rendering.ShaderCompilerPlatform.OpenGLCore;
+            default: return UnityEditor.Rendering.ShaderCompilerPlatform.D3D;
+        }
+    }
 
     // ---- Build: make the scene match the spec, touching only what differs ----
 
@@ -1145,14 +1330,13 @@ public static class UnityAgentScene
                     AddFrom("no-material", r, path, "material slot " + i + " is empty: it draws pink or not at all", same);
                 continue;
             }
-            string why = Pink(m);
+            string why = Pink(m.shader);
             if (why != "") AddFrom("broken-shader", r, path, m.name + " " + why, same);
         }
     }
 
-    static string Pink(Material m)
+    static string Pink(Shader s)
     {
-        var s = m.shader;
         if (s == null || s.name == "Hidden/InternalErrorShader" || ShaderUtil.ShaderHasError(s) || !s.isSupported)
             return "uses a shader that is missing, does not compile or does not run here";
         var pipe = GraphicsSettings.currentRenderPipeline;
@@ -1184,7 +1368,7 @@ public static class UnityAgentScene
         foreach (var u in ask)
         {
             if (!shots.All(s => s.notSeen.Contains(u.name))) continue;
-            if (u.rs.Any(r => r.sharedMaterials.Any(m => m == null || Pink(m) != ""))) continue;   // already reported; pink on pink cannot be told apart
+            if (u.rs.Any(r => r.sharedMaterials.Any(m => m == null || Pink(m.shader) != ""))) continue;   // already reported; pink on pink cannot be told apart
             var host = units.Where(o => o != u && Inside(u, o)).OrderBy(o => o.b.size.sqrMagnitude).FirstOrDefault();
             // A view from inside the host means the host is a room, and a flat host has no inside to be stuck in.
             bool room = host != null && (shots.Any(s => host.b.Contains(s.position)) || Mathf.Min(host.b.size.x, host.b.size.y, host.b.size.z) < 0.01f);
