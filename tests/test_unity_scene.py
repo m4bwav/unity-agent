@@ -110,6 +110,22 @@ class Files(unittest.TestCase):
                 us.main(["set", str(edits), "--project", str(self.p)])
             self.assertEqual(e.exception.code, 2)
 
+    def test_shaders_refuses_what_it_would_not_check(self):
+        (self.p / "Assets/Shaders").mkdir(parents=True)
+        for argv in (["Assets/Gone.shader"], ["C:/x/A.shader"], ["Assets/Shaders", "Assets"], ["Assets/Shaders", "--shots", "Shots"]):
+            with self.assertRaises(us.Problem) as e:
+                us.main(["shaders", *argv, "--project", str(self.p)])
+            self.assertEqual(e.exception.code, 2, argv)
+
+    def test_shaders_request(self):
+        (self.p / "Assets/Shaders").mkdir(parents=True)
+        real, seen = us.drive, []
+        us.drive = lambda project, req, a: seen.append(req) or result(shaders=["Assets/Shaders/A.shader: A, 4 pass(es)"])
+        self.addCleanup(setattr, us, "drive", real)
+        for path, sent in (("Assets\\Shaders/", "Assets/Shaders"), ("Packages/com.x/A.shader", "Packages/com.x/A.shader")):
+            self.assertEqual(us.main(["shaders", path, "--project", str(self.p)]), 0)
+            self.assertEqual((seen[-1]["shaders"], seen[-1]["ops"]), (sent, ["shaders"]))
+
     def test_touches(self):
         res = result(created=["Assets/New/M.mat", "Tent"], scene="Assets/S.unity")
         req = {"outDir": (self.p / "Shots").as_posix()}
@@ -142,6 +158,7 @@ class Summary(unittest.TestCase):
     def test_failure_is_not_called_clean(self):
         self.assertNotIn("nothing found", us.summary(result(errors=["boom"])))
         self.assertIn("nothing found", us.summary(result()))
+        self.assertIn("shaders: nothing found", us.summary(result(shaders=["A.shader: A, 4 pass(es)"])))
 
 
 if __name__ == "__main__":

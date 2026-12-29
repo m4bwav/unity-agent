@@ -525,6 +525,8 @@ def main(argv=None):
             raise Problem(2, "sheet needs BEFORE_DIR AFTER_DIR --out SHEET.png")
         return sheet(Path(a.what), Path(a.after), Path(a.out), a.threshold)
 
+    if a.after:
+        raise Problem(2, f"{a.command} takes one path; run it again for {a.after}")
     project = Path(a.project).resolve()
     m = re.fullmatch(r"(\d+)x(\d+)", a.size)
     if not m:

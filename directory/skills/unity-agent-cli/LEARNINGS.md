@@ -119,3 +119,12 @@ Write an entry the moment a real signal happens: a user correction, the same err
 - Evidence: a scratch project, 2026-12-21
 - Scope: global
 - Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-21
+
+### L-015 · 2026-12-26 · `clip-with-capture-framerate-and-audiorenderer`: record a smooth clip with exact sound from Play Mode
+- Trigger: a Unity 6 game project (Unity 6000.7.1f1, URP 2D) needed 60 fps recordings of an animation, with sound, on 2026-12-26. Real-time capture through `ScreenCapture` saved about 10 pictures a second and no sound.
+- Hypothesis: with `Time.captureFramerate` set, game time advances one fixed step per picture however long it takes to save; `AudioRenderer` renders the mix for exactly that step instead of playing it.
+- Rule: in a recorder component set `Time.captureFramerate = 60`, call `AudioRenderer.Start()`, and after each `WaitForEndOfFrame` save the picture, then `AudioRenderer.Render` a buffer of `GetSampleCountForCaptureFrame()` times the channel count. Call `AudioRenderer.Stop()` and reset `captureFramerate` when the recorder is destroyed. Set `AudioListener.volume` to 1 while recording and put it back, or the player's saved volume is in the clip. Anything on real time (UI Toolkit transitions) runs too fast in it.
+- Evidence: 876 pictures and 14.6 s of sound, in step; without the volume line the clip came out 19 dB too quiet.
+- Scope: global
+- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-26
+

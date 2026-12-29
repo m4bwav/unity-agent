@@ -4,6 +4,10 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261226-1 · 2026-12-26 · Learning: smooth clips with exact sound from Play Mode
+- because: L-015
+- files: LEARNINGS.md
+
 ### C-20261221-1 · 2026-12-21 · Learning: Pipeline 1.2.0 does not compile in 6000.3.10f1
 - because: L-014
 - files: LEARNINGS.md

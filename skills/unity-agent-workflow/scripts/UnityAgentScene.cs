@@ -310,7 +310,8 @@ public static class UnityAgentScene
         var props = new HashSet<string>();
         for (int i = 0; i < s.GetPropertyCount(); i++)
             props.Add(s.GetPropertyName(i) + (s.GetPropertyType(i) == ShaderPropertyType.Texture ? "_ST" : ""));
-        bool mesh = true, lights = false, clusterKeyword = false;
+        bool? mesh = null;   // no vertex stage compiled: not known
+        bool lights = false, clusterKeyword = false;
         int passes = sub == null ? 0 : sub.PassCount;
         for (int i = 0; i < passes; i++)
         {
@@ -335,7 +336,7 @@ public static class UnityAgentScene
                     Fault(name + (key == "" ? "" : " with " + key), made.Messages);
                     broken |= !made.Success;
                     if (!made.Success) continue;
-                    if (type == UnityEditor.Rendering.ShaderType.Vertex) mesh &= made.Attributes.Contains(VertexAttribute.Position);   // a full-screen pass has none
+                    if (type == UnityEditor.Rendering.ShaderType.Vertex) mesh = mesh != false && made.Attributes.Contains(VertexAttribute.Position);   // a full-screen pass has none
                     foreach (var b in made.ConstantBuffers)
                         if (b.Name == "UnityPerMaterial")
                             buffers.Add((name, b.Size, b.Fields.ToDictionary(f => f.Name, f => f.Index)));
@@ -356,7 +357,7 @@ public static class UnityAgentScene
         if (pipe != null && pink == "")
         {
             var clash = (from a in buffers from b in buffers where a.size != b.size || a.at.Any(f => b.at.TryGetValue(f.Key, out int k) && k != f.Value) select (a, b)).FirstOrDefault();
-            var loose = buffers.SelectMany(b => b.at.Keys).Distinct().Where(f => !props.Contains(f) && !Regex.IsMatch(f, "_(TexelSize|HDR|MipInfo)$")).OrderBy(f => f, StringComparer.Ordinal).ToList();
+            var loose = buffers.SelectMany(b => b.at.Keys).Distinct().Where(f => !props.Contains(f) && !Regex.IsMatch(f, "^unity_|_(TexelSize|HDR|MipInfo)$")).OrderBy(f => f, StringComparer.Ordinal).ToList();
             if (loose.Count > 0)
                 Add("check", "no-srp-batching", path, "in UnityPerMaterial but not in Properties: " + string.Join(", ", loose.Take(6)) + "; add them there ([HideInInspector] when only a script sets them)");
             if (outside.Count > 0)
@@ -364,7 +365,7 @@ public static class UnityAgentScene
             else if (clash.a.pass != null)
                 Add("check", "no-srp-batching", path, "UnityPerMaterial differs between " + clash.a.pass + " (" + clash.a.size + " bytes) and " + clash.b.pass + " (" + clash.b.size + " bytes): declare it once, in HLSLINCLUDE");
         }
-        if (pipe != null && pipe.GetType().Name.StartsWith("Universal") && pink == "" && mesh && s.renderQueue <= 2500 && !modes.Contains("Universal2D"))
+        if (pipe != null && pipe.GetType().Name.StartsWith("Universal") && pink == "" && mesh == true && s.renderQueue <= 2500 && !modes.Contains("Universal2D"))
             CheckPasses(path, modes, renderers, lights && !clusterKeyword);
         else if (pipe != null && lights && !clusterKeyword && renderers.Any(r => r.clustered)) CheckPasses(path, null, renderers, true);
 
