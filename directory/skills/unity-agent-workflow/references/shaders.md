@@ -30,7 +30,7 @@ console, still needs a build there.
 | not drawn, only its shadow shows | the renderer is Deferred or Deferred+, and the lit pass is `UniversalForward` only |
 | not drawn at all | depth priming is on, and there is no `DepthOnly` pass |
 | lit by the sun, not by lamps | Forward+ (and by the same rule Deferred+) without `#pragma multi_compile _ _CLUSTER_LIGHT_LOOP` (`_FORWARD_PLUS` before 6.1) |
-| no shadow | no `ShadowCaster` pass |
+| no shadow | no `ShadowCaster` pass, and none in the `Fallback` shader |
 | shadow keeps the old shape | the vertex movement is only in the lit pass |
 | no ambient occlusion, or dark patches | no `DepthNormals` pass; one that writes wrong normals |
 | cyan for a moment, in the Editor only | the variant is still compiling (*read*). For a screenshot: `ShaderUtil.allowAsyncCompilation = false` |
@@ -40,6 +40,8 @@ console, still needs a build there.
 - `UniversalForwardOnly` with `DepthNormalsOnly` is drawn right in Forward, Forward+ and Deferred. `UniversalForward` needs a
   `UniversalGBuffer` pass beside it for Deferred. A shader with its own lighting model wants the first pair.
 - Depth, shadow and lit passes run the same `Deform()` and the same alpha clip.
+- `Fallback "Universal Render Pipeline/Lit"` lends its shadow pass, with the unmoved shape, and nothing else: with depth priming
+  the object is still not drawn. `UsePass "Universal Render Pipeline/Lit/DEPTHONLY"` does lend a depth pass.
 - Move the normal with the vertex, or the lighting stays that of the flat shape. For a height function, take the slope from two
   nearby samples (*read*).
 - Including URP's own `DepthOnlyPass.hlsl` or `ShadowCasterPass.hlsl` drags in its `_BaseMap` declarations and property

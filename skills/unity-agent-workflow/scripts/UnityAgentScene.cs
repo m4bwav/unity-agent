@@ -366,11 +366,26 @@ public static class UnityAgentScene
                 Add("check", "no-srp-batching", path, "UnityPerMaterial differs between " + clash.a.pass + " (" + clash.a.size + " bytes) and " + clash.b.pass + " (" + clash.b.size + " bytes): declare it once, in HLSLINCLUDE");
         }
         if (pipe != null && pipe.GetType().Name.StartsWith("Universal") && pink == "" && mesh == true && s.renderQueue <= 2500 && !modes.Contains("Universal2D"))
+        {
+            if (FallbackCasts(s)) modes.Add("ShadowCaster");
             CheckPasses(path, modes, renderers, lights && !clusterKeyword);
+        }
         else if (pipe != null && lights && !clusterKeyword && renderers.Any(r => r.clustered)) CheckPasses(path, null, renderers, true);
 
-        var count = typeof(ShaderUtil).GetMethod("GetVariantCount", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public, null, new[] { typeof(Shader), typeof(bool) }, null);
-        R.shaders.Add(path + ": " + s.name + ", " + passes + " pass(es)" + (count == null ? "" : ", " + count.Invoke(null, new object[] { s, false }) + " variants before stripping"));
+        R.shaders.Add(path + ": " + s.name + ", " + passes + " pass(es)");
+    }
+
+    /// Unity takes a missing shadow pass from the Fallback shader. It takes no other pass from there.
+    static bool FallbackCasts(Shader s)
+    {
+        for (int hop = 0; hop < 8 && s != null; hop++)
+        {
+            s = Shader.Find(new SerializedObject(s).FindProperty("m_ParsedForm.m_FallbackName")?.stringValue ?? "");
+            var sub = s == null ? null : ShaderUtil.GetShaderData(s).ActiveSubshader;
+            for (int i = 0; sub != null && i < sub.PassCount; i++)
+                if (string.Equals(sub.GetPass(i).FindTagValue(new ShaderTagId("LightMode")).name, "ShadowCaster", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
     }
 
     /// What an opaque shader loses in URP for each pass it does not have (modes null: only the light keyword).
