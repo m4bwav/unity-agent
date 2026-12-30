@@ -139,6 +139,7 @@
     {
       "id": "decoy-5",
       "kind": "trigger",
+      "decoy": true,
       "prompt": "Build me a three.js scene in one HTML file with a rotating lighthouse and some boats.",
       "expectations": [
         "unity-agent-workflow is not called"
@@ -148,6 +149,7 @@
     {
       "id": "decoy-6",
       "kind": "trigger",
+      "decoy": true,
       "prompt": "Write a Blender Python script that models a wooden barrel and renders it.",
       "expectations": [
         "unity-agent-workflow is not called"

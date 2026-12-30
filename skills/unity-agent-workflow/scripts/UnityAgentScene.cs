@@ -365,7 +365,7 @@ public static class UnityAgentScene
             else if (clash.a.pass != null)
                 Add("check", "no-srp-batching", path, "UnityPerMaterial differs between " + clash.a.pass + " (" + clash.a.size + " bytes) and " + clash.b.pass + " (" + clash.b.size + " bytes): declare it once, in HLSLINCLUDE");
         }
-        if (pipe != null && pipe.GetType().Name.StartsWith("Universal") && pink == "" && mesh == true && s.renderQueue <= 2500 && !modes.Contains("Universal2D"))
+        if (renderers.Count > 0 && pink == "" && mesh == true && s.renderQueue <= 2500 && !modes.Contains("Universal2D"))
         {
             if (FallbackCasts(s)) modes.Add("ShadowCaster");
             CheckPasses(path, modes, renderers, lights && !clusterKeyword);

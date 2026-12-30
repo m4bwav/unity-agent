@@ -5,7 +5,7 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
 ### C-20261229-1 · 2026-12-29 · Custom URP shaders: shaders.md, UrpStarter.shader and `unity_scene.py shaders` (1.5.0)
-- because: R-20261229-1, T-20261229-1 (sources: Daniel Ilett, *Building Quality Shaders for Unity*, 2022; Mina Pêcheux, *Become a Unity Shaders Guru*, 2023)
+- because: R-20261229-1, T-20261229-1, T-20261229-2 (sources: Daniel Ilett, *Building Quality Shaders for Unity*, 2022; Mina Pêcheux, *Become a Unity Shaders Guru*, 2023)
 - files: references/shaders.md and scripts/UrpStarter.shader (new), scripts/unity_scene.py and scripts/UnityAgentScene.cs (command `shaders`; an extra path is refused instead of ignored), SKILL.md (description; Step 3 links the page), evals/evals.json (trigger-9, decoy-8, action-9), tests/test_unity_scene.py (repo root)
 
 The skill had nothing on writing a shader. A shader with one lit pass looks finished, and then has no shadow, no lamps in Forward+, or is not drawn at all in Deferred. The command compiles every pass with every keyword, reads the project's renderers and names what the shader leaves out; the starter has it all.

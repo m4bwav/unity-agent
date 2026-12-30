@@ -8,6 +8,13 @@ Entry shape: `### T-YYYYMMDD-n · date · harness · env · passed/total`, then 
 
 ## Runs
 
+### T-20261229-2 · 2026-12-29 · independent check of `unity_scene.py shaders`, and the new description · Windows 11, Unity 6000.3.10f1, Direct3D 11; headless `claude -p`, two runs a case · holds after two fixes
+- 27 shaders from four public repositories (toon, grass, water, wind; not seen while the command was written), each rendered on a sphere in Forward, Forward+, Deferred and forced depth priming. Every opaque shader that a mode did not draw was named for that mode, and none that was drawn. `no-srp-batching` agrees with Unity's verdict; in one shader only once its alpha clip keyword is on, which Unity does not see before. Errors behind keywords: 5 shaders, right on reading the code.
+- Edge inputs: empty file, syntax error, no SubShader, fixed function, `Fallback`, `UsePass`, empty folder, wrong path, a project without a pipeline, two quality levels with different renderers. A project with only the 2D renderer was told about missing depth passes: fixed.
+- Description: trigger-9 fired 0 of 3 with the first wording and 2 of 2 with this one; trigger-4 (playtest) had lost its word and is back (2 of 2). The other triggers fired, no decoy did. decoy-5 and decoy-6 lacked the `decoy` flag, so a probe counted their silence as a failure.
+- Not run: action-9, the command through an open Editor, macOS, Linux, Metal, Vulkan.
+- led to: C-20261229-1
+
 ### T-20261229-1 · 2026-12-29 · `unity_scene.py shaders` against rendered pictures and Unity's own batching verdict · Windows 11, Unity 6000.3.10f1 and 6000.7.1f1, Direct3D 11 · all planted faults found; no agent run
 - Test shaders with one planted fault each: every fault named, nothing said about the sound ones; `no-srp-batching` agrees with Unity's internal compatibility code on every one, on both versions. The project set to Forward+, Deferred and forced depth priming gives the matching error and exit 1.
 - Not used while it was written: copies of URP's Lit, Simple Lit, Baked Lit, Unlit and two of its graphs. Two kinds of wrong line (a full-screen graph listed as an object without a shadow; the streaming debug fields that URP puts in the block itself), fixed, then none; one right one (Unlit casts no shadow). Six shaders of a real game: 6 lines, all right on reading the code. A full-screen shader written afterwards had a mistake its author had not seen, and the command named it.
