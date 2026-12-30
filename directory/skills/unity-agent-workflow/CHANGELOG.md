@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20261230-1 · 2026-12-30 · What a rewrite for many objects buys, measured (1.5.1)
+- because: R-20261230-1 (source of the question: Richard Fabian, *Data-Oriented Design*, 2018)
+- files: references/performance.md (step 4 of the procedure, two rows in the trap list, new section "Many objects: what a rewrite buys")
+
+The page named suspects but not their size, and nothing on `Update()` per object. The table says when a manager loop, structs or a Burst job pay, and below which number of objects none of them does.
+
 ### C-20261229-1 · 2026-12-29 · Custom URP shaders: shaders.md, UrpStarter.shader and `unity_scene.py shaders` (1.5.0)
 - because: R-20261229-1, T-20261229-1, T-20261229-2 (sources: Daniel Ilett, *Building Quality Shaders for Unity*, 2022; Mina Pêcheux, *Become a Unity Shaders Guru*, 2023)
 - files: references/shaders.md and scripts/UrpStarter.shader (new), scripts/unity_scene.py and scripts/UnityAgentScene.cs (command `shaders`; an extra path is refused instead of ignored), SKILL.md (description; Step 3 links the page), evals/evals.json (trigger-9, decoy-8, action-9), tests/test_unity_scene.py (repo root)

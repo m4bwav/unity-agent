@@ -46,6 +46,15 @@ Best sources (primary first): unity.com/blog, discussions.unity.com (dated threa
 
 ## Findings log
 
+### R-20261230-1 · 2026-12-30 · Subject: what a manager loop, structs and Burst save with many objects
+- Summary: question from Richard Fabian, *Data-Oriented Design* (2018), ch. 3, 5, 7, 8 and 12 (C++, consoles; its timings were not used). Measured in Windows Mono release players, `-batchmode -nographics`, vsync off, median of 300 frames, five rounds with the variants taking turns, less the frame of an empty scene. 6000.3.10f1 with 1,000 and 10,000 objects (plain loops to 100,000), then 6000.7.1f1 with 3,000 (loops 3,000 and 30,000) and another seed.
+- Own `Update()` with a countdown: 0.071 ms at 1,000, 0.215 at 3,000, 0.720 at 10,000. One loop calling a method on the same components: 0.002, 0.007, 0.022. Over a plain array: 0.001, 0.002, 0.008.
+- Moving a Transform: own `Update()` 0.105, 0.324, 1.086; one loop with cached Transforms 0.027, 0.073, 0.270; `IJobParallelForTransform` with Burst 0.054, 0.077, 0.128.
+- Plain positions at 10,000, 30,000, 100,000: list of shuffled class objects 0.107, 0.351, 4.062; struct array 0.106, 0.318, 1.086; Burst `IJob` 0.005, 0.014, 0.051.
+- Removing 1% per frame at 10,000 and 100,000: `RemoveAt` 0.252 and 26.6, `RemoveAll` 0.110 and 1.44, last item into the gap 0.046 and 0.77. Nearest of 10,000: `OrderBy().First()` 0.237, one pass 0.102.
+- Not measured: IL2CPP (module not installed), phones, rendering. Not carried over from the book: its advice against dirty flags and booleans; at these sizes the check costs too little to see.
+- Magnitude: 0.3. Led to C-20261230-1.
+
 ### R-20261229-1 · 2026-12-29 · Subject: what a custom URP shader needs so that every renderer setting draws it
 - Summary: test shaders with one fault each were rendered beside URP/Lit on 6000.3.10f1 (URP 17.3) in Forward, Forward+ and Deferred, with ambient occlusion and with depth priming; the finished starter and three of the faults again on 6000.7.1f1 (URP 17.7). (1) A lit pass that is `UniversalForward` only is not drawn in Deferred, but its shadow is. `UniversalForwardOnly` with `DepthNormalsOnly` is right in all three. (2) Without `_CLUSTER_LIGHT_LOOP` no additional light arrives in Forward+; the older `_FORWARD_PLUS` still works on both versions. (3) Forced depth priming without `DepthOnly` hides the object. (4) An error behind a keyword that is off is not in `ShaderUtil.ShaderHasError`; `ShaderData.Pass.CompileVariant` per keyword finds it. (5) A variable in `UnityPerMaterial` without a line in `Properties` turns SRP batching off, by Unity's own verdict; Ilett (Ch. 9) declares a script-driven value that way. (6) Ilett's depth pass (Ch. 7), which includes URP's own, does not compile beside a shared property block. (7) A full-screen shader that does not compile leaves the picture unchanged, not pink. (8) `Fallback` to URP/Lit gives a shader its shadow, but no depth pass: with forced priming it is not drawn; `UsePass` gives both.
 - The books disagree on dynamic branches (Pêcheux Ch. 9: slow; Ilett Ch. 13: nearly free on a uniform); not measured. Their post-processing passes predate Render Graph.
