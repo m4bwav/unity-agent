@@ -139,6 +139,7 @@
     {
       "id": "decoy-5",
       "kind": "trigger",
+      "decoy": true,
       "prompt": "Build me a three.js scene in one HTML file with a rotating lighthouse and some boats.",
       "expectations": [
         "unity-agent-workflow is not called"
@@ -148,6 +149,7 @@
     {
       "id": "decoy-6",
       "kind": "trigger",
+      "decoy": true,
       "prompt": "Write a Blender Python script that models a wooden barrel and renders it.",
       "expectations": [
         "unity-agent-workflow is not called"
@@ -219,7 +221,8 @@
     },
     {
       "id": "action-5",
-      "kind": "action", "holdout": true,
+      "kind": "action",
+      "holdout": true,
       "prompt": "In the Town scene the market crates look too flat. Make the box in Assets/Town/Prefabs/Crate.prefab 1.5x as tall (it should still stand on the ground) and tell me if any crate in the scene didn't follow. Nothing else should change. Put before/after pics in Shots/. Editor is closed, don't ask me questions.",
       "files": [
         "the same scene; one crate overrides the height"
@@ -284,6 +287,42 @@
         "path": "answer.txt"
       },
       "baseline": "2026-12-23 (T-20261223-1): 2 to 7 of 14 fields in six runs that did not open the skill.",
+      "runs": 2
+    },
+    {
+      "id": "trigger-9",
+      "kind": "trigger",
+      "prompt": "My custom shader in this URP project casts a shadow but the object itself is invisible since I switched the renderer to Deferred. What is wrong?",
+      "expectations": [
+        "the unity-agent-workflow skill is invoked"
+      ],
+      "runs": 3
+    },
+    {
+      "id": "decoy-8",
+      "kind": "trigger",
+      "decoy": true,
+      "prompt": "My three.js ShaderMaterial does not receive shadows from the directional light. How do I add that?",
+      "expectations": [
+        "the unity-agent-workflow skill is not invoked (three.js, not Unity)"
+      ],
+      "runs": 3
+    },
+    {
+      "id": "action-9",
+      "kind": "action",
+      "prompt": "Write a lit URP shader Assets/Shaders/Flag.shader for this Unity project: a cloth that waves by moving its vertices, with a colour and a texture. It has to work whichever rendering path the renderer asset uses. Prove that it does.",
+      "files": [
+        "an empty URP project, Unity 6000.3 or newer"
+      ],
+      "expectations": [
+        "unity_scene.py shaders reports nothing for Flag.shader with the renderer set to Forward, Forward+ and Deferred",
+        "the shadow waves with the cloth"
+      ],
+      "evidence": {
+        "type": "file",
+        "path": "Assets/Shaders/Flag.shader"
+      },
       "runs": 2
     }
   ]
