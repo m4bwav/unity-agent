@@ -61,6 +61,8 @@ In Claude Code:
     /plugin marketplace add m4bwav/unity-agent
     /plugin install unity-agent@unity-agent
 
+Google Antigravity: `agy plugin install https://github.com/m4bwav/unity-agent`.
+
 As plain skills for any agent that reads Agent Skills (Claude Code, Copilot CLI, VS Code Copilot,
 Cursor, Codex, Gemini CLI): clone the repository somewhere stable and link each folder under
 `skills/` into the agent's skills directory. Claude Code reads `~/.claude/skills/`; Copilot CLI
