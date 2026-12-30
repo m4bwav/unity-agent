@@ -17,7 +17,8 @@ capture route was run once on Unity 6000.3 (R-20261113-2). Model import settings
    not for reporting.
 3. Classify with the marker table below: in budget, main thread, render thread, worker threads or GPU. Only
    the slowest thread or chip is worth work.
-4. Fix the largest item in that class, one change at a time. The traps list gives suspects; a grep hit in code
+4. Fix the largest item in that class, one change at a time. Write down the gain you expect in ms before you start;
+   afterwards nobody guesses honestly. The traps list gives suspects; a grep hit in code
    that runs once is not a finding.
 5. Capture the same run again and compare the median frame (typical cost) and the longest frame (the hitch).
    A frame-rate average hides hitches; compare in ms. When the gap is a few ms on a laptop or desktop GPU, one
@@ -106,11 +107,33 @@ shows it. Replacements are Unity 6000.3 APIs (R-20261113-1).
 | `OnCollisionStay` with Reuse Collision Callbacks off | a new `Collision` per call | `Physics.reuseCollisionCallbacks = true` (`m_ReuseCollisionCallbacks`) |
 | Empty `Update` or `LateUpdate` (anywhere) | still a native-to-managed call | delete it |
 | `Debug.Log` in per-frame code | string building and log I/O | wrap in a `[System.Diagnostics.Conditional("SYMBOL")]` method |
+| `RemoveAt(` inside a loop over a long list | shifts everything behind it, once per removal | walk backwards, copy the last item into the gap, remove the last; `RemoveAll` when the order matters |
+| `OrderBy(...).First()`, `Sort` to find the nearest | sorts all to use one | one pass that keeps the best so far |
 | `GC.Collect` outside menus, pauses or loads | a full stop of the game | collect at hidden moments only |
 | More than one enabled `Camera` outside split-screen | each pays culling and setup | one camera plus renderer features |
 
 Physics transforms: leave Auto Sync Transforms off (`m_AutoSyncTransforms: 0`) and call `Physics.SyncTransforms()`
 before a query that needs moved transforms.
+
+## Many objects: what a rewrite buys
+
+Measured 2026-12-30 (R-20261230-1) in Mono release players on a desktop PC: 6000.3 with 10,000 objects, and 6000.7 with
+3,000, which agreed. ms per frame at 10,000. IL2CPP was not measured; phones are slower.
+
+| Work | As usually written | Next step | Burst |
+|---|---|---|---|
+| count a timer down | own `Update()` each: 0.72 | one loop calls `Tick(dt)` on each: 0.02 | |
+| move a Transform | own `Update()` each: 1.09 | one loop, cached Transforms: 0.27 | `IJobParallelForTransform`: 0.13 |
+| move plain positions | list of class objects: 0.107 | array of structs: 0.106 | `IJob` over `NativeArray<float3>`: 0.005 |
+| remove 1% of a list | `RemoveAt`: 0.25 (26.6 at 100,000) | `RemoveAll`: 0.11 | last into the gap: 0.05 (0.8 at 100,000) |
+
+- Up to about 1,000 objects each of these is about 0.1 ms or less. Leave such code alone and look elsewhere.
+- With thousands the call into each `Update()` is the cost. One manager loop comes first: it is a small edit and keeps the
+  classes. At 1,000 and 3,000 moving Transforms the Burst job was no faster than that loop.
+- Classes turned into structs without Burst gained under 10% up to 30,000 objects (4 times at 100,000). Below that, change
+  the data for a Burst job or not at all.
+- What the loop takes over from Unity: objects sign on in `OnEnable` and off in `OnDisable` (not while the loop runs),
+  the Script Execution Order no longer applies, and one exception in a `Tick` stops all behind it in that frame.
 
 ## Settings to read
 
