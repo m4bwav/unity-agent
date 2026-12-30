@@ -53,3 +53,11 @@ Write an entry the moment a real signal happens: a user correction, the same err
 - Evidence: T-20261223-1 (trigger-8: 0/2 with the topic, 2/2 and 3/3 with the script named; action-8: 14 of 14 fields twice)
 - Scope: global
 - Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-23
+
+### L-007 · 2026-12-29 · `no-shell-timeout-around-unity`: a shell time limit ends the script and leaves Unity holding the project
+- Trigger: `timeout 170 python unity_scene.py ...` ran out during the first import of a new URP project. Python ended, Unity stayed as a process that could not be ended any more, and its project could not be opened again.
+- Hypothesis: the shell ends only the program it started; Unity is a child of that program, and one that is cut off in the middle of an import does not close.
+- Rule: give the time limit to the script (`unity_scene.py --timeout`, `unity_headless.ps1 -TimeoutSec`), which ends Unity itself, and run the first import of a new project in the background: it takes minutes.
+- Evidence: the session behind C-20261229-1
+- Scope: global
+- Status: active · helpful 1 · harmful 0 · last_confirmed 2026-12-29
