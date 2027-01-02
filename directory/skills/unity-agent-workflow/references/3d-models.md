@@ -29,7 +29,7 @@ lands in `Assets/`.
 | Setting | Set it to | Why [verified unless noted] |
 |---|---|---|
 | Scale Factor / Convert Units | 1 and on, for metre files | 1 unit = 1 m; a model 100x too big or small is a units mismatch at export, fix it there |
-| Bake Axis Conversion | on for Blender FBX not exported with baked axes | otherwise the root carries a -90 X rotation that scripts and prefabs inherit |
+| Bake Axis Conversion | off for a Blender FBX; see "Files from Blender" | on the usual export (Forward -Z, Up Y) it swaps the root's -90 on X for +90 and turns the model to face -Z [measured] |
 | Read/Write | off (default) | on keeps a CPU copy; turn on only for runtime mesh access or non-default MeshCollider cooking |
 | Mesh Compression | Off, or Low to Medium for big static props | higher levels lose precision; check seams and thin parts |
 | Optimize Mesh | Everything (default) | reorders vertices and triangles for the GPU |
@@ -39,6 +39,22 @@ lands in `Assets/`.
 | Generate Mesh LODs (Mesh LOD section) | static props over about 256 triangles | builds LODs at import in the index buffer; see LODs |
 | Import Cameras / Lights | off | DCC cameras and lights rarely belong in a game prefab (practice) |
 | Materials tab | extract or remap to project materials | embedded materials are read-only and differ per pipeline (practice) |
+
+## Files from Blender
+
+Measured in Unity 6.6 and 6.3 on exports of scenes with known positions (RESEARCH R-20270102-1).
+
+- **The root carries -90 on X** that scripts and prefabs inherit: mend it in the export (Apply Transform on), not in the scene. By hand
+  that puts a child of a child in the wrong place; `pw.py convert --fbx-bake-axes` of polywright does not. Bake Axis Conversion clears
+  the root only of a file exported Z up, and the model then faces -Z.
+- **A placed door jumps to where it stood in Blender** once its clip plays: when the file has one top object and that object moves,
+  Unity makes it the prefab root, and the clip writes its position, rotation and scale. Tick Preserve Hierarchy on the Model tab (the clip then
+  moves a child), or have an empty above it in the file. Apply Root Motion keeps the place as well.
+- **Root scale 100** (Blender's default Apply Scalings): root motion is multiplied by it, so 1 m becomes 100 m. Export with FBX Units Scale.
+- **Four clips for a door with two leaves, each moving one leaf**: export with NLA Strips and All Actions off, then cut the one clip into open and
+  close on the Animation tab. Rigs are fine with one take per action.
+
+To see it: instantiate the model at (10, 0, 5), play the clip for one frame and print the root's position, rotation and scale.
 
 ## Rig and animation
 

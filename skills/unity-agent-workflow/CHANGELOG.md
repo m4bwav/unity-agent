@@ -4,6 +4,12 @@ Every change to [SKILL.md](SKILL.md) and its companions, newest first, each with
 
 Entry shape: `### C-YYYYMMDD-n · date · one-line summary`, then `because:` (IDs or "user request"), `files:` (file and section), and a sentence on what changed. Cite section headings, not line numbers.
 
+### C-20270102-1 · 2027-01-02 · Files from Blender: what goes wrong at the import, and Bake Axis Conversion corrected (1.5.2)
+- because: R-20270102-1 (source of the question: Spencer Grey, *Mind-Melding Unity and Blender for 3D Game Development*, 2021)
+- files: references/3d-models.md (row Bake Axis Conversion, new section "Files from Blender")
+
+The page advised Bake Axis Conversion for a Blender file whose root is turned. Measured, that leaves the root turned and makes the model face backwards. The new section names the four faults of such files, each with its sign and its remedy.
+
 ### C-20261230-1 · 2026-12-30 · What a rewrite for many objects buys, measured (1.5.1)
 - because: R-20261230-1 (source of the question: Richard Fabian, *Data-Oriented Design*, 2018)
 - files: references/performance.md (step 4 of the procedure, two rows in the trap list, new section "Many objects: what a rewrite buys")

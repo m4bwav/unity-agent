@@ -46,6 +46,13 @@ Best sources (primary first): unity.com/blog, discussions.unity.com (dated threa
 
 ## Findings log
 
+### R-20270102-1 · 2027-01-02 · Subject: what Unity makes of an FBX from Blender
+- Summary: question from Spencer Grey, *Mind-Melding Unity and Blender for 3D Game Development* (2021), ch. 6, 7 and 13, whose two recipes for animated doors differ. Measured: 15 small scenes with known world positions, exported from Blender 5.2.1 with up to 9 settings, imported in Unity 6000.6.8f1 as they are, with Bake Axis Conversion and with Preserve Hierarchy; corners compared at rest and at three moments of the clip, and a copy placed at (10, 0, 5) played with and without root motion. Nine of the scenes again in 6000.3.10f1: same results.
+- Bake Axis Conversion on a Y-up Blender export: root +90 for -90 on X, Blender's front on -Z (14 of 14 scenes). On Z-up exports: root clear (Forward Y) or turned by 180 on Y (Forward -Y), front on -Z. This page had said to switch it on.
+- One top object with a clip: its curves are bound to the prefab root, position, rotation and scale together, also when only one of them changes. The placed copy went to the position in the file, lost its own turn of 90 and its double size. Channels with a single key are dropped.
+- Preserve Hierarchy or Apply Root Motion: the copy stays. With a root scale of 100 root motion moved it 100 m for 1 m.
+- Magnitude: 0.4. Led to C-20270102-1.
+
 ### R-20261230-1 · 2026-12-30 · Subject: what a manager loop, structs and Burst save with many objects
 - Summary: question from Richard Fabian, *Data-Oriented Design* (2018), ch. 3, 5, 7, 8 and 12 (C++, consoles; its timings were not used). Measured in Windows Mono release players, `-batchmode -nographics`, vsync off, median of 300 frames, five rounds with the variants taking turns, less the frame of an empty scene. 6000.3.10f1 with 1,000 and 10,000 objects (plain loops to 100,000), then 6000.7.1f1 with 3,000 (loops 3,000 and 30,000) and another seed.
 - Own `Update()` with a countdown: 0.071 ms at 1,000, 0.215 at 3,000, 0.720 at 10,000. One loop calling a method on the same components: 0.002, 0.007, 0.022. Over a plain array: 0.001, 0.002, 0.008.
